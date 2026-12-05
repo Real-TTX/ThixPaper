@@ -103,7 +103,7 @@ public sealed class WindowTests : IDisposable
         Assert.Equal("Telefonica Nord/2026/Rechnung/2026-12-05 Mobilfunk Dezember.pdf", filed.Path);
         Assert.Equal(["Haushalt"], filed.Meta.Tags);
         Assert.True(File.Exists(DocumentSidecar.PathOf(Path.Combine(root, "Telefonica Nord", "2026", "Rechnung", "2026-12-05 Mobilfunk Dezember.pdf"))));
-        Assert.False(page.ReviewButton.IsVisible);
+        await TestData.UntilAsync(() => !page.ReviewButton.IsVisible, "the page shows the filed document"); // the index is written before the page is drawn again
         window.Close();
     }
 
