@@ -1,0 +1,11 @@
+{
+  "name": "thixpaper-tools",
+  "private": true,
+  "description": "Build helpers: renders the logo into PNG/ICO files (render-icons.js) with resvg, no browser.",
+  "scripts": {
+    "icons": "node render-icons.js"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

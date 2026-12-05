@@ -1,0 +1,50 @@
+<p align="center"><img src="branding/png/thixpaper-full.png" alt="ThixPaper" width="380"></p>
+
+**ThixPaper** is a document management for **Windows and macOS** – the desktop sibling of [MatPaper](https://github.com/Real-TTX/MatPaper). It
+works with documents on this computer, on a **NAS** that several computers open at the same time, or directly in **MatPaper**. There is no database
+on the share: the documents are plain files in readable folders (`Stadtwerke/2026/Rechnung/2026-03-14 Stromabrechnung.pdf`) and their metadata lies
+beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPaper library is a MatPaper storage location and the other way round.
+
+![Documents](docs/images/main-documents-light.png)
+
+## What it does
+
+- **Libraries**: a folder, an SMB share of the NAS (with its own sign-in) or a MatPaper server (with a personal API key). Every computer with the same
+  connection sees the same library – correspondents, types, tags, projects, saved searches, inbox and trash included.
+- **Sidebar** like ThixPhoto: Alle Dokumente, Eingang, Zuletzt hinzugefügt, Mit Betrag, then Korrespondenten, Dokumenttypen, Tags (with colours) and
+  Projekte with their names, and the saved searches.
+- **Inbox**: new documents (dropped on the window, chosen, from a watched folder such as a scanner's, or saved by a scanner into `Eingang/` on the NAS)
+  are read – the text layer of a PDF, scans through the text recognition of Windows or Tesseract – and get **suggestions**: date, correspondent, type,
+  amount, invoice number. "Übernehmen" files them by the **template** of the library (`{Correspondent}/{Year}/{DocumentType}/{Date} {Title}{Ext}`).
+- **Full-text search** over title, text and names (umlauts folded, the start of a word is enough), filters for correspondent, type, tag and time,
+  sums of the amounts of every list.
+- **Document view**: the pages (PDFium), the metadata in tabs (Allgemein, Rechnung, Text, Datei), previous / next.
+- **MatPaper**: its documents, text and files; tags, amounts, invoice number and due date are changed through its API, new documents land in its inbox.
+- **ThixCloud** (MatCloud, app id `paper`): the libraries are the same on every computer (never passwords or API keys).
+- Setup, autostart, tray / menu bar, OTA updates (optionally fully automatic), policies for administrators.
+
+| | |
+|---|---|
+| ![Inbox](docs/images/main-document-inbox-light.png) | ![List](docs/images/main-documents-list-dark.png) |
+| **Inbox** – a scan with what its text says | **List** – with tags and amounts |
+| ![Correspondents](docs/images/main-correspondents-light.png) | ![Library](docs/images/main-library-filing-light.png) |
+| **Korrespondenten** – recognised by their words | **Ablage** – the template of a library |
+
+## Download
+
+The [releases](https://github.com/Real-TTX/ThixPaper/releases) carry `ThixPaperSetup.exe` (Windows; the program is its own setup) and
+`ThixPaper-macOS-<arm64|x64>.dmg`. Versions: release `<major>.<minor>.<build>-<date>` from `main`, nightly `nightly-<build>-<date>` from `dev`,
+local builds `local-<date>`.
+
+## Build
+
+```bash
+dotnet build ThixPaper.slnx
+dotnet test ThixPaper.slnx
+dotnet run --project src/ThixPaper
+dotnet run --project src/ThixPaper -- --snapshot docs/images   # every window, light and dark
+```
+
+.NET 10, Avalonia 11.3 with MatDesktop, SQLite (FTS5), PdfPig, PDFium, SkiaSharp. The library format: [docs/FORMAT.md](docs/FORMAT.md).
+
+© Matthias Schmoldt
