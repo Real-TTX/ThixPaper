@@ -6,8 +6,9 @@ namespace ThixPaper.Tests;
 
 /// <summary>
 /// A library in MatPaper against <see cref="FakeMatPaper"/>: the key checked, the documents listed with MatPaper's metadata, its text used for the search, tags and
-/// amounts changed through PATCH, the fields MatPaper keeps for itself refused, an upload landing in MatPaper's inbox (a duplicate told), the changes of another
-/// device taken by <c>changedSince</c>, a key that may only read, an unreachable server.
+/// amounts changed through PATCH, the filing (title, date, correspondent, type, inbox) and deleting of a MatPaper that can (<c>features</c>) – an older one keeps
+/// them read-only –, MatPaper's thumbnails, an upload landing in MatPaper's inbox (a duplicate told), the changes of another device taken by <c>changedSince</c>,
+/// a key that may only read, an unreachable server.
 /// </summary>
 public sealed class MatPaperTests : IDisposable
 {
@@ -46,8 +47,11 @@ public sealed class MatPaperTests : IDisposable
         Assert.Equal(119m, strom.Meta.GrossAmount);
         Assert.True(strom.Meta.Reviewed);
         Assert.Equal(1, DocumentService.Count(DocumentScope.Inbox));
-        Assert.False(DocumentService.CanChangeFiling);
+        Assert.True(DocumentService.CanChangeFiling);
+        Assert.True(DocumentService.CanDelete);
         Assert.False(DocumentService.HasTrash);
+        Assert.NotNull(await PreviewService.ThumbnailAsync(strom));
+        Assert.Contains(_server.Requests, line => line.EndsWith("/thumbnail", StringComparison.Ordinal));
         Assert.Contains(CatalogService.List(CatalogKind.Correspondent), entry => entry.Name == "Telefonica Nord");
 
         await TextService.WaitForAllAsync(CancellationToken.None);
@@ -58,9 +62,12 @@ public sealed class MatPaperTests : IDisposable
     }
 
     [Fact]
-    public async Task Tags_and_amounts_go_to_matpaper_but_the_filing_stays_there()
+    public async Task An_older_matpaper_keeps_the_filing_and_deleting_for_itself()
     {
+        _server.Features.Clear();
         await OpenAsync();
+        Assert.False(DocumentService.CanChangeFiling);
+        Assert.False(DocumentService.CanDelete);
         var strom = TestData.Document("Stromabrechnung 2025");
 
         var saved = await DocumentService.SaveAsync(new DocumentInput
@@ -80,6 +87,33 @@ public sealed class MatPaperTests : IDisposable
         Assert.Contains("MatPaper", refused.Message, StringComparison.Ordinal);
         await Assert.ThrowsAsync<BusinessException>(() => CatalogService.SaveAsync(new CatalogInput { Kind = CatalogKind.Tag, Name = "Neu" }));
         await Assert.ThrowsAsync<BusinessException>(() => DocumentService.TrashAsync([strom.Id]));
+    }
+
+    [Fact]
+    public async Task A_matpaper_with_filing_takes_title_names_and_the_inbox_and_deletes()
+    {
+        await OpenAsync();
+        var scan = TestData.Document("Scan vom Drucker");
+        var saved = await DocumentService.SaveAsync(new DocumentInput
+        {
+            Id = scan.Id, Title = "Mobilfunk Dezember", Date = new DateOnly(2026, 12, 5), Correspondent = "Telefonica Nord", DocumentType = "Rechnung",
+            Tags = ["Haushalt"], Reviewed = true,
+        });
+
+        Assert.Equal("Mobilfunk Dezember", saved.Meta.Title);
+        Assert.Equal("Telefonica Nord", saved.Meta.Correspondent);
+        Assert.Equal(new DateOnly(2026, 12, 5), saved.Meta.Date);
+        Assert.True(saved.Meta.Reviewed);
+        Assert.Equal(0, DocumentService.Count(DocumentScope.Inbox));
+        Assert.Null(DocumentService.PlannedPath(saved, new DocumentInput { Id = saved.Id, Title = "x" }));
+
+        // a cleared date goes to MatPaper as null
+        saved = await DocumentService.SaveAsync(new DocumentInput { Id = saved.Id, Title = "Mobilfunk Dezember", Correspondent = "Telefonica Nord", DocumentType = "Rechnung", Tags = ["Haushalt"] });
+        Assert.Null(saved.Meta.Date);
+
+        await DocumentService.TrashAsync([saved.Id]);
+        Assert.Equal(1, DocumentService.Count(DocumentScope.All));
+        Assert.Contains(_server.Requests, line => line.StartsWith("DELETE /api/v1/documents/101", StringComparison.Ordinal));
     }
 
     [Fact]

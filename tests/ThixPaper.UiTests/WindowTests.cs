@@ -203,9 +203,10 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_matpaper_library_leaves_the_filing_to_matpaper()
+    public async Task An_older_matpaper_library_leaves_the_filing_to_matpaper()
     {
         var server = new Tests.FakeMatPaper();
+        server.Features.Clear();
         Core.Sources.MatPaperClient.HandlerForTests = () => server;
         var library = LibraryService.Save(new LibraryInput { Name = "MatPaper", Kind = LibraryKind.MatPaper, ServerUrl = Tests.FakeMatPaper.Server, ApiKey = Tests.FakeMatPaper.WriteKey });
         await LibraryService.OpenAsync(library.Id);

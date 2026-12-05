@@ -29,6 +29,10 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
 
     public bool HasTrash => true;
 
+    public bool CanDelete => true;
+
+    public Task<byte[]?> GetLibraryThumbnailAsync(DocumentRecord document, CancellationToken cancellationToken) => Task.FromResult<byte[]?>(null);
+
     public bool CanEditCatalog => CanWrite;
 
     public string CacheDirectory => shareCache && CanWrite && _root is not null

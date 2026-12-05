@@ -6,8 +6,9 @@ namespace ThixPaper.Core.Documents;
 
 /// <summary>
 /// The text recognition (OCR) of scans and pictures, on this computer only: on Windows the recognition built into Windows (<c>Windows.Media.Ocr</c>, the languages
-/// of the user profile – German needs the German language pack); elsewhere – or when Windows has no recognition – Tesseract when it is installed
-/// (<c>tesseract</c> on the PATH or from Homebrew, languages <c>deu+eng</c>). Without either a scan keeps no text (its title and metadata are still searched).
+/// of the user profile – German needs the German language pack), on macOS the one built into macOS (Vision, <see cref="Platform.Mac.MacTextRecognition"/>);
+/// else – or when the system has none – Tesseract when it is installed (<c>tesseract</c> on the PATH or from Homebrew, languages <c>deu+eng</c>). Without any
+/// a scan keeps no text (its title and metadata are still searched).
 /// </summary>
 public static class TextRecognition
 {
@@ -16,15 +17,18 @@ public static class TextRecognition
     /// <summary>Tests switch the recognition off (and the self test asks what is there).</summary>
     internal static bool IsDisabledForTests { get; set; }
 
-    public static bool IsAvailable => !IsDisabledForTests && (HasWindowsOcr || TesseractPath.Value is not null);
+    public static bool IsAvailable => !IsDisabledForTests && (HasWindowsOcr || HasMacOcr || TesseractPath.Value is not null);
 
     /// <summary>The recognition that runs, in words (settings page).</summary>
     public static string Description => IsDisabledForTests ? "aus"
         : HasWindowsOcr ? "Windows-Texterkennung"
+        : HasMacOcr ? "macOS-Texterkennung (Vision)"
         : TesseractPath.Value is { } path ? $"Tesseract ({path})"
         : "keine (Tesseract installieren)";
 
     private static bool HasWindowsOcr => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240) && WindowsOcr.IsAvailable;
+
+    private static bool HasMacOcr => OperatingSystem.IsMacOSVersionAtLeast(10, 15) && Platform.Mac.MacTextRecognition.IsAvailable;
 
     /// <summary>The text of a page (empty when nothing could be recognised).</summary>
     public static async Task<string> RecognizeAsync(RenderedPage page, CancellationToken cancellationToken)
@@ -39,6 +43,11 @@ public static class TextRecognition
             if (HasWindowsOcr && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 10240))
             {
                 return await WindowsOcr.RecognizeAsync(page, cancellationToken);
+            }
+
+            if (HasMacOcr && OperatingSystem.IsMacOSVersionAtLeast(10, 15))
+            {
+                return await Task.Run(() => OperatingSystem.IsMacOS() ? Platform.Mac.MacTextRecognition.Recognize(page) : "", cancellationToken);
             }
 
             if (TesseractPath.Value is { } tesseract)

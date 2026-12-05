@@ -9,7 +9,15 @@ using ThixPaper.Core.Platform;
 namespace ThixPaper.Core.Sources;
 
 /// <summary>The answer of <c>GET /api/v1/me</c>: whose key it is and whether it may write.</summary>
-public sealed record MatPaperAccount(long Id, string Username, string DisplayName, string Role, bool CanWrite, string KeyName);
+public sealed record MatPaperAccount(long Id, string Username, string DisplayName, string Role, bool CanWrite, string KeyName, IReadOnlyList<string>? Features = null)
+{
+    /// <summary>MatPaper changes title, date, correspondent, type, project, ASN and the inbox through the API (<c>features: ["filing"]</c>).</summary>
+    public bool CanFile => Features?.Contains("filing") == true;
+
+    public bool CanDelete => Features?.Contains("delete") == true;
+
+    public bool HasThumbnails => Features?.Contains("thumbnail") == true;
+}
 
 public sealed record MatPaperNamed(long Id, string Name, string? Color = null);
 
@@ -136,9 +144,23 @@ internal sealed class MatPaperClient : IDisposable
         File.Move(temporary, targetPath, overwrite: true);
     }
 
-    public async Task<MatPaperDocument> ChangeAsync(long id, MatPaperChange change, CancellationToken cancellationToken)
+    /// <summary>
+    /// <c>PATCH documents/{id}</c>: the amounts and tags of <paramref name="change"/>, plus the filing fields of <paramref name="filing"/> – a field not in it
+    /// stays, a field with JSON null is cleared (MatPaper tells the two apart).
+    /// </summary>
+    public async Task<MatPaperDocument> ChangeAsync(long id, MatPaperChange change, System.Text.Json.Nodes.JsonObject? filing, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Patch, $"documents/{id}") { Content = JsonContent.Create(change, options: Json) };
+        var body = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(change, Json))!.AsObject();
+        if (filing is not null)
+        {
+            foreach (var (key, value) in filing.ToList())
+            {
+                filing.Remove(key);
+                body[key] = value;
+            }
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"documents/{id}") { Content = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json") };
         using var response = await SendAsync(request, cancellationToken);
         return await response.Content.ReadFromJsonAsync<MatPaperDocument>(Json, cancellationToken) ?? throw Unreadable();
     }
@@ -173,6 +195,26 @@ internal sealed class MatPaperClient : IDisposable
         using var request = new HttpRequestMessage(HttpMethod.Post, "documents") { Content = form };
         using var response = await SendAsync(request, cancellationToken);
         return await response.Content.ReadFromJsonAsync<MatPaperUploadAnswer>(Json, cancellationToken) ?? throw Unreadable();
+    }
+
+    /// <summary><c>DELETE documents/{id}</c>: MatPaper deletes it as its own page does.</summary>
+    public async Task DeleteAsync(long id, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Delete, $"documents/{id}"), cancellationToken);
+    }
+
+    /// <summary>MatPaper's own thumbnail of a document (WebP); null when it has none.</summary>
+    public async Task<byte[]?> GetThumbnailAsync(long id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"documents/{id}/thumbnail"), cancellationToken);
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        }
+        catch (StorageException exception) when (exception.Kind == StorageErrorKind.Unknown)
+        {
+            return null; // 404: none yet
+        }
     }
 
     public Task<List<MatPaperNamed>> GetNamesAsync(string list, CancellationToken cancellationToken) => GetJsonAsync<List<MatPaperNamed>>(list, cancellationToken);

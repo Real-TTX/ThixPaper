@@ -392,7 +392,7 @@ public sealed class DocumentsPage : UserControl
         _openFile.IsEnabled = chosen.Count == 1;
         _reveal.IsVisible = LibraryService.CurrentRoot is not null;
         _reveal.IsEnabled = chosen.Count == 1;
-        _trash.IsVisible = DocumentService.HasTrash;
+        _trash.IsVisible = DocumentService.CanDelete;
         _trash.IsEnabled = canWrite && chosen.Count > 0 && !AccessPolicy.IsDeleteDisabled;
         _add.IsEnabled = canWrite;
     }

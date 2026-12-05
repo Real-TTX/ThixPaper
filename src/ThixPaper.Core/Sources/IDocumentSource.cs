@@ -40,8 +40,14 @@ internal interface IDocumentSource : IDisposable
     /// </summary>
     bool CanChangeFiling { get; }
 
-    /// <summary>Whether the library has a trash ThixPaper can use (MatPaper's API deletes nothing).</summary>
+    /// <summary>Whether the library has a trash ThixPaper lists (a folder library; MatPaper keeps its own).</summary>
     bool HasTrash { get; }
+
+    /// <summary>Whether documents can be deleted from here (a folder library: into its trash; MatPaper with the feature <c>delete</c>).</summary>
+    bool CanDelete { get; }
+
+    /// <summary>The library's own thumbnail of a document (MatPaper's); null when ThixPaper draws it here.</summary>
+    Task<byte[]?> GetLibraryThumbnailAsync(DocumentRecord document, CancellationToken cancellationToken);
 
     /// <summary>Connects (mounts the share, checks the server and the key) and makes the library's own folder when it is new.</summary>
     Task OpenAsync(CancellationToken cancellationToken);

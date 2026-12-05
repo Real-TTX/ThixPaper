@@ -283,7 +283,7 @@ public sealed class DocumentPage : UserControl
         _save.IsEnabled = canWrite;
         _save.Theme = _review.IsVisible ? Ui.Theme("MatButton.Ghost") : Ui.Theme("MatButton.Primary");
         _save.Classes.Set("primary", !_review.IsVisible);
-        _trash.IsVisible = DocumentService.HasTrash;
+        _trash.IsVisible = DocumentService.CanDelete;
         _trash.IsEnabled = canWrite && !AccessPolicy.IsDeleteDisabled;
         _reveal.IsVisible = LibraryService.CurrentRoot is not null;
         var index = _list.ToList().IndexOf(document.Id);

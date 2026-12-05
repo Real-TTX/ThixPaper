@@ -37,6 +37,9 @@ internal sealed class FakeMatPaper : HttpMessageHandler
 
     public bool IsDown { get; set; }
 
+    /// <summary>What GET me says this MatPaper can (an older MatPaper: none).</summary>
+    public List<string> Features { get; } = ["filing", "delete", "thumbnail"];
+
     public JsonObject Add(string title, string fileName, string? correspondent, string? type, string[] tags, string review, decimal? gross, byte[] file, string text,
         DateTime? modified = null)
     {
@@ -93,7 +96,7 @@ internal sealed class FakeMatPaper : HttpMessageHandler
         var route = string.Join('/', segments.Skip(2));
         if (route == "me" && request.Method == HttpMethod.Get)
         {
-            return Ok(new JsonObject { ["id"] = 2, ["username"] = "anna", ["displayName"] = "Anna", ["role"] = "User", ["canWrite"] = key == WriteKey, ["keyName"] = "ThixPaper" });
+            return Ok(new JsonObject { ["id"] = 2, ["username"] = "anna", ["displayName"] = "Anna", ["role"] = "User", ["canWrite"] = key == WriteKey, ["keyName"] = "ThixPaper", ["features"] = new JsonArray([.. Features.Select(feature => (JsonNode)feature)]) });
         }
 
         if (route == "documents" && request.Method == HttpMethod.Get)
@@ -173,6 +176,27 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Contents[id].Text, Encoding.UTF8, "text/plain") };
             }
 
+            if (rest == "thumbnail" && Features.Contains("thumbnail"))
+            {
+                var page = Core.Documents.PdfRenderer.Render(Contents[id].File, 0, 120);
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Core.Documents.DocumentReader.EncodePng(page)) };
+            }
+
+            if (rest == "" && request.Method == HttpMethod.Delete && Features.Contains("delete"))
+            {
+                if (key != WriteKey)
+                {
+                    return Refuse(HttpStatusCode.Forbidden, "key", "This key may only read.");
+                }
+
+                lock (_gate)
+                {
+                    Documents.Remove(document);
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }
+
             if (rest == "file")
             {
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Contents[id].File) };
@@ -209,6 +233,37 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                     else if (change["gross"] is { } gross)
                     {
                         document["invoice"] = new JsonObject { ["gross"] = gross.GetValue<decimal>(), ["net"] = change["net"]?.GetValue<decimal>(), ["currency"] = (string?)change["currency"] ?? "EUR", ["number"] = (string?)change["invoiceNumber"], ["fromEInvoice"] = false };
+                    }
+
+                    if (Features.Contains("filing"))
+                    {
+                        if (change["title"] is { } title)
+                        {
+                            document["title"] = (string)title!;
+                        }
+
+                        if (change.ContainsKey("date"))
+                        {
+                            document["date"] = change["date"]?.DeepClone();
+                        }
+
+                        foreach (var (field, name) in new[] { ("correspondent", "correspondent"), ("type", "documentType"), ("project", "project") })
+                        {
+                            if (change.ContainsKey(field))
+                            {
+                                document[name] = change[field] is { } value ? new JsonObject { ["id"] = 50, ["name"] = (string)value! } : null;
+                            }
+                        }
+
+                        if (change.ContainsKey("archiveSerialNumber"))
+                        {
+                            document["archiveSerialNumber"] = change["archiveSerialNumber"]?.DeepClone();
+                        }
+
+                        if (change["review"] is { } review)
+                        {
+                            document["review"] = (string)review!;
+                        }
                     }
 
                     document["modified"] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);

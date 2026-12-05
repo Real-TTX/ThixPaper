@@ -33,6 +33,12 @@ public static class PreviewService
         await RenderGate.WaitAsync(cancellationToken);
         try
         {
+            // MatPaper's own thumbnail: no download of the whole file for a tile
+            if (await session.Source.GetLibraryThumbnailAsync(document, cancellationToken) is { Length: > 0 } fromLibrary)
+            {
+                return fromLibrary;
+            }
+
             var local = await session.Source.GetLocalFileAsync(document, cancellationToken);
             var hash = document.ContentHash;
             if (!ContentHash.IsHash(hash))

@@ -15,7 +15,7 @@ device (never passwords or API keys). UI language German; code, comments and ide
 
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, FTS5 for
 the full-text search), **PdfPig** (text layer, the sample PDFs), **PDFium** (bblanchon.PDFium.Win32/macOS, P/Invoke in `PdfRenderer`: pages and
-thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.Ocr` on Windows, else Tesseract when installed. The scaffolding
+thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.Ocr` on Windows, Vision on macOS (`Platform/Mac/MacTextRecognition`), else Tesseract when installed. The scaffolding
 (setup, updates, autostart, tray, self test, snapshots, CI) comes from ThixPhoto/ThixSync; the app follows MatDesign's rules DESK, TRAY, SETUP.
 
 ## Build / run / test
@@ -69,8 +69,10 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
                        by its match words, type, amount, invoice number, title; MatPaper's default types)
   Sources/             IDocumentSource (the contract of a library), FolderSource (folder and SMB share: scan, journals + new files of Eingang/,
                        SaveMetaAsync files by the template – FilingMode Automatic/ByTemplate/KeepPlace –, add, trash, catalog, searches),
-                       MatPaperClient + MatPaperSource (/api/v1: list with changedSince, file, text, PATCH tags/amounts, upload; title, date,
-                       correspondent, type, project and the catalog stay MatPaper's: CanChangeFiling/CanEditCatalog false; no trash)
+                       MatPaperClient + MatPaperSource (/api/v1: list with changedSince, file, text, PATCH tags/amounts, upload; GET me tells
+                       `features`: `filing` – PATCH of title, date, correspondent, type, project, ASN, review with createNames, a cleared field sent as
+                       JSON null –, `delete` – DELETE –, `thumbnail` – its WebP for the tiles –; an older MatPaper keeps those read-only:
+                       CanChangeFiling/CanDelete false; the catalog stays MatPaper's: CanEditCatalog false; HasTrash false – MatPaper keeps its own)
   Infrastructure/      AppStore (thixpaper.db: libraries, sync state), DocumentIndex (index.db per library: documents, tags, FTS5 text – a cache),
                        AppPaths, AppInfo, SettingsStore, TokenStore (DPAPI / Keychain), CloudClient, Log, ProblemReports
   Platform/            NetworkShares (SMB connect on Windows, mount on macOS), StorageException, FileSystemActions, Windows/, Mac/

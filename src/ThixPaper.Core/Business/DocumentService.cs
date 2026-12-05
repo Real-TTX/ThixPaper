@@ -60,8 +60,11 @@ public static class DocumentService
     /// <summary>Whether title, date, correspondent, type and project can be changed in the open library (not in MatPaper).</summary>
     public static bool CanChangeFiling => LibraryService.Session?.Source.CanChangeFiling == true;
 
-    /// <summary>Whether the open library has a trash (not MatPaper).</summary>
+    /// <summary>Whether the open library has a trash ThixPaper lists (a folder library).</summary>
     public static bool HasTrash => LibraryService.Session?.Source.HasTrash == true;
+
+    /// <summary>Whether documents can be deleted from here (a folder library into its trash; a MatPaper that deletes through its API).</summary>
+    public static bool CanDelete => LibraryService.Session?.Source.CanDelete == true;
 
     /// <summary>The recognised text of a document (empty while it is read).</summary>
     public static string GetText(long id) => LibraryService.Session?.Index.GetText(id) ?? "";
@@ -85,9 +88,9 @@ public static class DocumentService
     public static string? PlannedPath(DocumentRecord document, DocumentInput input)
     {
         var session = LibraryService.Session;
-        if (session is null || !session.Source.CanChangeFiling)
+        if (session is null || !session.Source.CanChangeFiling || session.Source.Root is null)
         {
-            return null;
+            return null; // MatPaper files by its own storage locations
         }
 
         var meta = ToMeta(document, input);
@@ -104,7 +107,7 @@ public static class DocumentService
         var meta = ToMeta(document, input);
         if (!session.Source.CanChangeFiling && !FilingUnchanged(document.Meta, meta))
         {
-            throw new BusinessException("Titel, Datum, Korrespondent, Typ und Projekt werden in MatPaper selbst geändert.");
+            throw new BusinessException("Titel, Datum, Korrespondent, Typ und Projekt werden in dieser MatPaper-Version in MatPaper selbst geändert.");
         }
 
         var saved = await session.OneByOneAsync(async () =>
@@ -133,7 +136,7 @@ public static class DocumentService
         session.EnsureWritable();
         if (!session.Source.CanChangeFiling)
         {
-            throw new BusinessException("Dokumente in MatPaper werden in MatPaper aus dem Eingang übernommen.");
+            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper aus dem Eingang übernommen.");
         }
 
         var done = 0;
@@ -182,9 +185,9 @@ public static class DocumentService
         var session = LibraryService.RequireSession();
         session.EnsureWritable();
         AccessPolicy.EnsureDeleteAllowed();
-        if (!session.Source.HasTrash)
+        if (!session.Source.CanDelete)
         {
-            throw new BusinessException("Dokumente in MatPaper werden in MatPaper gelöscht.");
+            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper gelöscht.");
         }
 
         var documents = session.Index.FindMany(ids);

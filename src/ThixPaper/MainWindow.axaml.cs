@@ -381,6 +381,7 @@ public partial class MainWindow : MatWindow
     {
         _catalogForm.Value.Closed = entry =>
         {
+            RefreshSidebar(); // the new or renamed name is in the menu at once
             GoBack();
             if (PageHost.Content is Pages.CatalogPage catalog)
             {
@@ -403,6 +404,7 @@ public partial class MainWindow : MatWindow
         };
         _libraryForm.Value.Closed = library =>
         {
+            RefreshSidebar();
             GoBack();
             if (PageHost.Content is Pages.LibrariesPage libraries)
             {

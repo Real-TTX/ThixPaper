@@ -10,8 +10,9 @@ namespace ThixPaper.Core.Sources;
 /// <summary>
 /// A library in MatPaper: the documents stay on the server; ThixPaper lists them, shows and searches them (the files and MatPaper's recognised text are
 /// downloaded into the cache of this computer), changes tags, amounts, invoice number and due date and adds new documents (they land in the person's
-/// inbox in MatPaper). Title, date, correspondent, type and project are changed in MatPaper itself (its API leaves them alone: they decide where its file
-/// lies), and so are its lists of names. Saved searches of a MatPaper library are kept on this computer.
+/// inbox in MatPaper). A MatPaper that says so in <c>GET me</c> (<c>features</c>) also takes title, date, correspondent, type, project, ASN and the inbox
+/// (<c>filing</c>: it files the document as its own page does, new names are made), deletes (<c>delete</c>) and gives its thumbnails (<c>thumbnail</c>); an
+/// older one keeps those fields read-only here. Its lists of names stay MatPaper's. Saved searches of a MatPaper library are kept on this computer.
 /// </summary>
 internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumentSource
 {
@@ -27,9 +28,11 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
 
     public bool CanWrite => _account?.CanWrite == true;
 
-    public bool CanChangeFiling => false;
+    public bool CanChangeFiling => _account is { CanWrite: true, CanFile: true };
 
     public bool HasTrash => false;
+
+    public bool CanDelete => _account is { CanWrite: true, CanDelete: true };
 
     public bool CanEditCatalog => false;
 
@@ -156,10 +159,52 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     public async Task<DocumentRecord> SaveMetaAsync(DocumentIndex index, DocumentRecord document, DocumentMeta meta, FilingMode filing, CancellationToken cancellationToken)
     {
         var before = document.Meta;
-        if (before.Title != meta.Title || before.Date != meta.Date || before.Correspondent != meta.Correspondent || before.DocumentType != meta.DocumentType ||
-            before.Project != meta.Project || before.Reviewed != meta.Reviewed || before.ArchiveSerialNumber != meta.ArchiveSerialNumber)
+        var filingChanged = before.Title != meta.Title || before.Date != meta.Date || before.Correspondent != meta.Correspondent ||
+                            before.DocumentType != meta.DocumentType || before.Project != meta.Project || before.Reviewed != meta.Reviewed ||
+                            before.ArchiveSerialNumber != meta.ArchiveSerialNumber;
+        if (filingChanged && !CanChangeFiling)
         {
-            throw new BusinessException("Titel, Datum, Korrespondent, Typ, Projekt und Eingang werden in MatPaper selbst geändert.");
+            throw new BusinessException("Titel, Datum, Korrespondent, Typ, Projekt und Eingang werden in dieser MatPaper-Version in MatPaper selbst geändert.");
+        }
+
+        System.Text.Json.Nodes.JsonObject? filingFields = null;
+        if (filingChanged)
+        {
+            filingFields = new System.Text.Json.Nodes.JsonObject { ["createNames"] = true };
+            if (before.Title != meta.Title)
+            {
+                filingFields["title"] = meta.Title.Length > 0 ? meta.Title : document.FileName;
+            }
+
+            if (before.Date != meta.Date)
+            {
+                filingFields["date"] = meta.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+
+            if (before.Correspondent != meta.Correspondent)
+            {
+                filingFields["correspondent"] = meta.Correspondent;
+            }
+
+            if (before.DocumentType != meta.DocumentType)
+            {
+                filingFields["type"] = meta.DocumentType;
+            }
+
+            if (before.Project != meta.Project)
+            {
+                filingFields["project"] = meta.Project;
+            }
+
+            if (before.ArchiveSerialNumber != meta.ArchiveSerialNumber)
+            {
+                filingFields["archiveSerialNumber"] = meta.ArchiveSerialNumber;
+            }
+
+            if (before.Reviewed != meta.Reviewed)
+            {
+                filingFields["review"] = meta.Reviewed ? "reviewed" : "pending";
+            }
         }
 
         var add = meta.Tags.Except(before.Tags, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -177,7 +222,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
             AddTags = add.Count > 0 ? add : null,
             RemoveTags = remove.Count > 0 ? remove : null,
         };
-        var answer = await Client.ChangeAsync(long.Parse(document.RemoteId, CultureInfo.InvariantCulture), change, cancellationToken);
+        var answer = await Client.ChangeAsync(long.Parse(document.RemoteId, CultureInfo.InvariantCulture), change, filingFields, cancellationToken);
         var record = ToRecord(answer, document);
         Put(index, record, document);
         return index.FindByRemoteId(document.RemoteId) ?? record;
@@ -199,8 +244,22 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
         return index.FindByRemoteId(record.RemoteId) ?? record;
     }
 
-    public Task TrashAsync(DocumentIndex index, IReadOnlyList<DocumentRecord> documents, CancellationToken cancellationToken) =>
-        throw new BusinessException("Dokumente in MatPaper werden in MatPaper gelöscht.");
+    public async Task TrashAsync(DocumentIndex index, IReadOnlyList<DocumentRecord> documents, CancellationToken cancellationToken)
+    {
+        if (!CanDelete)
+        {
+            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper gelöscht.");
+        }
+
+        foreach (var document in documents)
+        {
+            await Client.DeleteAsync(long.Parse(document.RemoteId, CultureInfo.InvariantCulture), cancellationToken);
+            index.Remove(document.Id);
+        }
+    }
+
+    public async Task<byte[]?> GetLibraryThumbnailAsync(DocumentRecord document, CancellationToken cancellationToken) =>
+        _account?.HasThumbnails == true ? await Client.GetThumbnailAsync(long.Parse(document.RemoteId, CultureInfo.InvariantCulture), cancellationToken) : null;
 
     public Task<IReadOnlyList<TrashEntry>> ListTrashAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<TrashEntry>>([]);
 

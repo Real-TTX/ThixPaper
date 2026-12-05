@@ -14,12 +14,13 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 - **Sidebar** like ThixPhoto: Alle Dokumente, Eingang, Zuletzt hinzugefügt, Mit Betrag, then Korrespondenten, Dokumenttypen, Tags (with colours) and
   Projekte with their names, and the saved searches.
 - **Inbox**: new documents (dropped on the window, chosen, from a watched folder such as a scanner's, or saved by a scanner into `Eingang/` on the NAS)
-  are read – the text layer of a PDF, scans through the text recognition of Windows or Tesseract – and get **suggestions**: date, correspondent, type,
+  are read – the text layer of a PDF, scans through the text recognition of Windows or macOS (else Tesseract) – and get **suggestions**: date, correspondent, type,
   amount, invoice number. "Übernehmen" files them by the **template** of the library (`{Correspondent}/{Year}/{DocumentType}/{Date} {Title}{Ext}`).
 - **Full-text search** over title, text and names (umlauts folded, the start of a word is enough), filters for correspondent, type, tag and time,
   sums of the amounts of every list.
 - **Document view**: the pages (PDFium), the metadata in tabs (Allgemein, Rechnung, Text, Datei), previous / next.
-- **MatPaper**: its documents, text and files; tags, amounts, invoice number and due date are changed through its API, new documents land in its inbox.
+- **MatPaper**: its documents, text, files and thumbnails; title, date, correspondent, type, project, tags, amounts and the inbox are changed through its API
+  (MatPaper files the document itself), documents are deleted there, new ones land in its inbox.
 - **ThixCloud** (MatCloud, app id `paper`): the libraries are the same on every computer (never passwords or API keys).
 - Setup, autostart, tray / menu bar, OTA updates (optionally fully automatic), policies for administrators.
 
