@@ -330,7 +330,7 @@ public static class LibraryService
                 await session.ReloadAsync(cancellationToken);
             }
 
-            var progress = new Progress<WorkProgress>(step => SetStatus(new LibraryStatus(LibraryState.Scanning,
+            var progress = new InlineProgress<WorkProgress>(step => SetStatus(new LibraryStatus(LibraryState.Scanning,
                 step.Total > 0 ? $"{Format.Count(step.Done)} von {Format.Count(step.Total)} Dokumenten gelesen" : "Bibliothek wird geprüft …", step)));
             SetStatus(new LibraryStatus(LibraryState.Scanning, "Bibliothek wird geprüft …"));
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, session.Stopping);
@@ -551,4 +551,13 @@ public static class LibraryService
         _status = status;
         StatusChanged?.Invoke(null, status);
     }
+}
+
+/// <summary>
+/// A progress that reports at once on the thread that does the work – unlike <see cref="Progress{T}"/>, whose reports are posted and may arrive after the work
+/// ended (a late "liest ein …" over "Bereit").
+/// </summary>
+internal sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+{
+    public void Report(T value) => report(value);
 }
