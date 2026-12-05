@@ -155,9 +155,11 @@ public sealed class FormatTests : IDisposable
         TextRecognition.IsDisabledForTests = false;
         try
         {
+            // Windows and macOS always bring a recognition of their own (Windows: with a language pack of the profile)
+            Assert.True(TextRecognition.IsAvailable || !(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows()), TextRecognition.Description);
             if (!TextRecognition.IsAvailable)
             {
-                return; // neither Windows' recognition nor Tesseract here (a macOS runner without Tesseract)
+                return; // Linux without Tesseract
             }
 
             // a page drawn into a picture: what a scanner delivers, no text layer
