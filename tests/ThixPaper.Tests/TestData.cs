@@ -66,9 +66,13 @@ internal sealed class TestData : IDisposable
         return library;
     }
 
-    /// <summary>The document of a title (or file name) in the open library.</summary>
+    /// <summary>
+    /// The document of a title or a file name (with or without its extension) in the open library – a scan of the inbox may have got the title its text
+    /// suggests meanwhile (TextService runs in the background), its file name stays.
+    /// </summary>
     public static DocumentRecord Document(string title) =>
-        DocumentService.Query(new DocumentQuery { PageSize = 1000 }).Items.Single(document => document.DisplayTitle == title || document.FileName == title);
+        DocumentService.Query(new DocumentQuery { PageSize = 1000 }).Items.Single(document =>
+            document.FileName == title || Path.GetFileNameWithoutExtension(document.FileName) == title || (document.DisplayTitle == title && !document.FileName.StartsWith("Scan", StringComparison.Ordinal)));
 
     public string MakeTree(string name, IReadOnlyDictionary<string, string> files)
     {
