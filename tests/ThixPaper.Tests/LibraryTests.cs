@@ -38,7 +38,7 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal("Eingang/Scan_20261205_0001.pdf", scan.Path);
 
         var correspondents = CatalogService.List(CatalogKind.Correspondent);
-        Assert.Equal(2, correspondents.Single(entry => entry.Name == "Telefonica Nord").DocumentCount);
+        Assert.Equal(3, correspondents.Single(entry => entry.Name == "Telefonica Nord").DocumentCount); // two filed, the scan of the inbox by its text
         Assert.Equal("#c0392b", CatalogService.List(CatalogKind.Tag).Single(entry => entry.Name == "Steuer").Color);
         Assert.Equal(["Offene Rechnungen", "Steuer 2026"], SearchService.List().Select(search => search.Name));
     }
@@ -172,8 +172,11 @@ public sealed class LibraryTests : IDisposable
         await CatalogService.SaveAsync(new CatalogInput { Kind = CatalogKind.Correspondent, OriginalName = "Malerbetrieb Kunz", Name = "Maler Kunz GmbH", MatchPattern = "Kunz" });
 
         var documents = DocumentService.Query(new DocumentQuery { Filter = new DocumentFilter { Correspondent = "Maler Kunz GmbH" } }).Items;
-        Assert.Equal(2, documents.Count);
-        Assert.All(documents, document => Assert.StartsWith("Maler Kunz GmbH/2026/", document.Path, StringComparison.Ordinal));
+        Assert.Equal(3, documents.Count);
+
+        // the two filed ones move along; the reminder of the inbox (its correspondent from its text) waits where it is
+        Assert.Equal(2, documents.Count(document => document.Path.StartsWith("Maler Kunz GmbH/2026/", StringComparison.Ordinal)));
+        Assert.Single(documents, document => document.Path == "Eingang/Scan_20261205_0002.pdf");
         Assert.False(Directory.Exists(Path.Combine(root, "Malerbetrieb Kunz")));
         Assert.Contains(LibraryFiles.ReadCatalog(root).Correspondents, entry => entry.Name == "Maler Kunz GmbH" && entry.Match == "Kunz");
 

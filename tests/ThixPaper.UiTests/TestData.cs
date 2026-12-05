@@ -79,10 +79,8 @@ internal sealed class TestData : IDisposable
         var library = LibraryService.Save(new LibraryInput { Name = "Familienablage", Kind = LibraryKind.Folder, FolderPath = folder });
         await LibraryService.OpenAsync(library.Id);
         await LibraryService.ScanAsync();
-        for (var round = 0; round < 400 && DocumentService.Query(new DocumentQuery { PageSize = 1000 }).Items.Any(document => !document.HasText); round++)
-        {
-            await SettleAsync(1);
-        }
+        // the background reader done (texts and the suggestions of the inbox): every test starts from the same state
+        await TextService.WaitForAllAsync(new CancellationTokenSource(TimeSpan.FromMinutes(2)).Token);
 
         return folder;
     }

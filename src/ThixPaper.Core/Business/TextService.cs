@@ -17,6 +17,7 @@ public static class TextService
     private static readonly SemaphoreSlim Signal = new(0, int.MaxValue);
     private static readonly Lock Gate = new();
     private static Task? _worker;
+    private static int _reading;
 
     /// <summary>A document's text was read (the views show the suggestions) (any thread).</summary>
     public static event EventHandler<long>? TextRead;
@@ -24,7 +25,7 @@ public static class TextService
     /// <summary>Tests: wait until every text of the open library is read.</summary>
     internal static async Task WaitForAllAsync(CancellationToken cancellationToken)
     {
-        while (LibraryService.Session is { } session && session.Index.WithoutText(1).Count > 0)
+        while (LibraryService.Session is { } session && (session.Index.WithoutText(1).Count > 0 || Volatile.Read(ref _reading) > 0))
         {
             Kick();
             await Task.Delay(50, cancellationToken);
@@ -58,6 +59,7 @@ public static class TextService
                 continue;
             }
 
+            Interlocked.Increment(ref _reading);
             try
             {
                 await ReadAllAsync(session);
@@ -69,6 +71,10 @@ public static class TextService
             catch (Exception ex)
             {
                 Log.Warning($"Reading texts: {ex.GetType().Name}: {ex.Message}");
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _reading);
             }
         }
     }

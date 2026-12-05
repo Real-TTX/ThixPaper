@@ -63,6 +63,10 @@ internal sealed class TestData : IDisposable
         var library = LibraryService.Save(new LibraryInput { Name = name, Kind = LibraryKind.Folder, FolderPath = folder });
         await LibraryService.OpenAsync(library.Id);
         await LibraryService.ScanAsync();
+
+        // the background reader done: every test starts from the same state (the scans of the inbox with the suggestions of their text)
+        await TextService.WaitForAllAsync(CancellationToken.None);
+        await Task.Delay(100);
         return library;
     }
 
