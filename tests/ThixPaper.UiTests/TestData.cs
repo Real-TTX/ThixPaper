@@ -51,6 +51,7 @@ internal sealed class TestData : IDisposable
         CloudHandoff.Folder = Path.Combine(Folder, "handoff");
         AccessPolicy.UsePolicyReaderForTests(_ => false);
         Core.Sources.MatPaperClient.HandlerForTests = null;
+        LibraryService.SignInPollInterval = TimeSpan.Zero;
         Core.Documents.TextRecognition.IsDisabledForTests = true;
         AutostartService.UseInMemoryEntry(false);
         CloudClient.HandlerForTests = null;
@@ -132,6 +133,7 @@ internal sealed class TestData : IDisposable
         Controls.DocumentImages.Clear();
         CloudClient.HandlerForTests = null;
         Core.Sources.MatPaperClient.HandlerForTests = null;
+        LibraryService.SignInPollInterval = null;
         ImportService.StopWatching();
         LibraryService.Close();
         AccessPolicy.UsePolicyReaderForTests(null);

@@ -10,7 +10,9 @@ namespace ThixPaper.Tests;
 /// <summary>
 /// MatPaper's API for apps (<c>/api/v1</c>, docs/API.md of MatPaper) in memory: <c>me</c>, the paged list with <c>changedSince</c>, one document, its text and
 /// file, PATCH of tags and amounts, the upload into the inbox (with MatPaper's duplicate answer) and the four lists of names. A key is <c>mp_test</c> (writes)
-/// or <c>mp_read</c> (reads only); anything else is 401. <see cref="IsDown"/> answers nothing.
+/// or <c>mp_read</c> (reads only); anything else is 401. <see cref="IsDown"/> answers nothing. The sign-in of a device (<c>device/start</c>, <c>device/poll</c>): the
+/// first poll waits (428), the next one gives <see cref="WriteKey"/> once – or 400 when <see cref="DeviceAnswer"/> is false; an older MatPaper
+/// (<see cref="HasDeviceSignIn"/> false) does not know the routes.
 /// </summary>
 internal sealed class FakeMatPaper : HttpMessageHandler
 {
@@ -36,6 +38,18 @@ internal sealed class FakeMatPaper : HttpMessageHandler
     public List<string> Requests { get; } = [];
 
     public bool IsDown { get; set; }
+
+    /// <summary>Whether this MatPaper knows the sign-in of a device in the browser.</summary>
+    public bool HasDeviceSignIn { get; set; } = true;
+
+    /// <summary>What the person chooses in the browser: true "Erlauben", false "Ablehnen".</summary>
+    public bool DeviceAnswer { get; set; } = true;
+
+    /// <summary>The device name the last sign-in brought.</summary>
+    public string? DeviceName { get; private set; }
+
+    private int _polls;
+    private bool _tokenFetched;
 
     /// <summary>What GET me says this MatPaper can (an older MatPaper: none).</summary>
     public List<string> Features { get; } = ["filing", "delete", "thumbnail"];
@@ -84,6 +98,43 @@ internal sealed class FakeMatPaper : HttpMessageHandler
         lock (_gate)
         {
             Requests.Add($"{request.Method} {path}{request.RequestUri.Query}");
+        }
+
+        if (path.StartsWith("/api/v1/device/", StringComparison.Ordinal) && request.Method == HttpMethod.Post)
+        {
+            if (!HasDeviceSignIn)
+            {
+                return Refuse(HttpStatusCode.NotFound, "route", "No route.");
+            }
+
+            var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!.AsObject();
+            if (path.EndsWith("/start", StringComparison.Ordinal))
+            {
+                DeviceName = (string?)body["deviceName"];
+                _polls = 0;
+                _tokenFetched = false;
+                return (string?)body["client"] == MatPaperClient.ClientId
+                    ? Ok(new JsonObject { ["deviceCode"] = "geheim", ["userCode"] = "WXYZ-1234", ["verificationUrl"] = Server + "/Account/Apps/Link?code=WXYZ-1234", ["interval"] = 5, ["expiresIn"] = 600 })
+                    : Refuse(HttpStatusCode.BadRequest, "client", "Unknown client.");
+            }
+
+            if ((string?)body["deviceCode"] != "geheim" || _tokenFetched)
+            {
+                return Refuse(HttpStatusCode.BadRequest, "", "Die Anmeldung ist abgelaufen oder unbekannt.");
+            }
+
+            if (_polls++ == 0)
+            {
+                return Refuse(HttpStatusCode.PreconditionRequired, "", "Waiting for the person.");
+            }
+
+            if (!DeviceAnswer)
+            {
+                return Refuse(HttpStatusCode.BadRequest, "", "Die Anmeldung wurde abgelehnt.");
+            }
+
+            _tokenFetched = true;
+            return Ok(new JsonObject { ["token"] = WriteKey, ["accountName"] = "Anna" });
         }
 
         var key = request.Headers.Authorization?.Parameter;

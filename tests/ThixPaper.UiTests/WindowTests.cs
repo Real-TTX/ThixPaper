@@ -203,6 +203,34 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_matpaper_library_signs_this_computer_in_through_the_browser()
+    {
+        var server = new Tests.FakeMatPaper();
+        Core.Sources.MatPaperClient.HandlerForTests = () => server;
+        var window = await TestData.WindowAsync();
+        window.ShowLibraryForm(null);
+        await TestData.SettleAsync();
+        var form = window.LibraryForm;
+        form.KindCards.SelectedKey = "matpaper";
+        form.Tabs.SelectedIndex = 1;
+        form.ServerUrlBox.Text = Tests.FakeMatPaper.Server;
+        Assert.Equal("Noch nicht angemeldet.", form.AccountText.Text);
+
+        form.SignInButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await TestData.UntilAsync(() => form.AccountText.Text?.StartsWith("Angemeldet als Anna", StringComparison.Ordinal) == true, "signed in");
+        Assert.Equal("WXYZ-1234", form.CodeText.Text);
+        Assert.Contains(Tests.FakeMatPaper.Server + "/Account/Apps/Link?code=WXYZ-1234", _data.Opened);
+        Assert.Equal("MatPaper", form.NameBox.Text);
+
+        form.SaveButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        await TestData.UntilAsync(() => LibraryService.Current?.Kind == LibraryKind.MatPaper, "the library opened");
+        var library = LibraryService.Current!;
+        Assert.Equal("Anna", library.AccountName);
+        Assert.True(library.HasSecret);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public async Task An_older_matpaper_library_leaves_the_filing_to_matpaper()
     {
         var server = new Tests.FakeMatPaper();

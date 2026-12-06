@@ -43,7 +43,7 @@ public sealed record LibraryInput
     /// <summary>MatPaper: whose key it is (shown).</summary>
     public string AccountName { get; init; } = "";
 
-    /// <summary>The API key of MatPaper (<c>mp_…</c>, Account → API in MatPaper).</summary>
+    /// <summary>The key of this computer in MatPaper (<c>mp_…</c>): what the sign-in in the browser gave (<see cref="LibraryService.WaitForMatPaperSignInAsync"/>).</summary>
     public string? ApiKey { get; init; }
 
     public string PathTemplate { get; init; } = Library.DefaultPathTemplate;
@@ -170,7 +170,7 @@ public static class LibraryService
 
                 if (existing is null && string.IsNullOrWhiteSpace(input.ApiKey))
                 {
-                    throw new BusinessException("Gib den API-Schlüssel von MatPaper an (Konto → API).", nameof(LibraryInput.ApiKey));
+                    throw new BusinessException(SignInFirst, nameof(LibraryInput.ApiKey));
                 }
 
                 secret = string.IsNullOrWhiteSpace(input.ApiKey) ? null : input.ApiKey.Trim();
@@ -452,8 +452,58 @@ public static class LibraryService
 
     // ---- MatPaper --------------------------------------------------------------------------------------------------
 
-    /// <summary>Checks an address and an API key of MatPaper: whose key it is and whether it may write.</summary>
-    public static async Task<MatPaperAccount> CheckMatPaperAsync(string serverUrl, string apiKey, CancellationToken cancellationToken = default)
+    private const string SignInFirst = "Melde diesen Computer bei MatPaper an: „Im Browser anmelden“.";
+
+    /// <summary>
+    /// Starts the sign-in of this computer in MatPaper: MatPaper answers a code; the person opens <see cref="MatPaperDeviceStart.VerificationUrl"/> in the browser
+    /// (signed in to MatPaper as always) and allows this computer.
+    /// </summary>
+    public static async Task<MatPaperDeviceStart> StartMatPaperSignInAsync(string serverUrl, CancellationToken cancellationToken = default)
+    {
+        var url = CheckMatPaperUrl(serverUrl);
+        using var client = MatPaperClient.Create(url, null);
+        try
+        {
+            return await client.StartDeviceSignInAsync(AppInfo.MachineName, cancellationToken);
+        }
+        catch (StorageException ex)
+        {
+            throw new BusinessException(ex.Message, nameof(LibraryInput.ServerUrl));
+        }
+    }
+
+    /// <summary>Waits until the person allowed this computer in the browser (or it expired, or they said no) and returns its key.</summary>
+    public static async Task<MatPaperDeviceToken> WaitForMatPaperSignInAsync(string serverUrl, MatPaperDeviceStart start, CancellationToken cancellationToken = default)
+    {
+        using var client = MatPaperClient.Create(CheckMatPaperUrl(serverUrl), null);
+        var until = DateTime.UtcNow.AddSeconds(Math.Max(30, start.ExpiresIn));
+        while (DateTime.UtcNow < until)
+        {
+            await Task.Delay(SignInPollInterval ?? TimeSpan.FromSeconds(Math.Clamp(start.Interval, 1, 10)), cancellationToken);
+            try
+            {
+                if (await client.PollDeviceSignInAsync(start.DeviceCode, cancellationToken) is { } token)
+                {
+                    return token;
+                }
+            }
+            catch (StorageException ex) when (ex.Kind == StorageErrorKind.Unreachable)
+            {
+                // a short break of the network: ask again
+            }
+            catch (StorageException ex)
+            {
+                throw new BusinessException(ex.Message, nameof(LibraryInput.ApiKey));
+            }
+        }
+
+        throw new BusinessException("Die Anmeldung ist abgelaufen. Bitte noch einmal.", nameof(LibraryInput.ApiKey));
+    }
+
+    /// <summary>Tests ask without the pause of MatPaper's interval.</summary>
+    internal static TimeSpan? SignInPollInterval { get; set; }
+
+    private static string CheckMatPaperUrl(string serverUrl)
     {
         AccessPolicy.EnsureLibraryKindAllowed(LibraryKind.MatPaper);
         var url = serverUrl.Trim().TrimEnd('/');
@@ -462,9 +512,17 @@ public static class LibraryService
             throw new BusinessException("Gib die Adresse von MatPaper an (https://…).", nameof(LibraryInput.ServerUrl));
         }
 
+        return url;
+    }
+
+    /// <summary>Checks an address and a key of MatPaper: whose key it is, whether it may write and what this MatPaper can.</summary>
+    public static async Task<MatPaperAccount> CheckMatPaperAsync(string serverUrl, string apiKey, CancellationToken cancellationToken = default)
+    {
+        var url = CheckMatPaperUrl(serverUrl);
+
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            throw new BusinessException("Gib den API-Schlüssel von MatPaper an (Konto → API).", nameof(LibraryInput.ApiKey));
+            throw new BusinessException(SignInFirst, nameof(LibraryInput.ApiKey));
         }
 
         using var client = MatPaperClient.Create(url, apiKey.Trim());

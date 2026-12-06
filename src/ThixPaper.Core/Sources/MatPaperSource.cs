@@ -44,7 +44,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (string.IsNullOrEmpty(apiKey))
         {
-            throw new StorageException(StorageErrorKind.Authentication, "Für MatPaper fehlt der API-Schlüssel. Trage ihn in der Bibliothek ein.");
+            throw new StorageException(StorageErrorKind.Authentication, "Dieser Computer ist bei MatPaper nicht angemeldet. Melde ihn in der Bibliothek an (Im Browser anmelden).");
         }
 
         _client?.Dispose();

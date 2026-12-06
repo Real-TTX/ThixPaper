@@ -19,6 +19,12 @@ public sealed record MatPaperAccount(long Id, string Username, string DisplayNam
     public bool HasThumbnails => Features?.Contains("thumbnail") == true;
 }
 
+/// <summary>The start of the sign-in of this computer in the browser (<c>POST device/start</c>): the code the person confirms and where.</summary>
+public sealed record MatPaperDeviceStart(string DeviceCode, string UserCode, string VerificationUrl, int Interval, int ExpiresIn);
+
+/// <summary>What <c>POST device/poll</c> gives once the person allowed this computer: its own key (<c>mp_…</c>) and whose it is.</summary>
+public sealed record MatPaperDeviceToken(string Token, string? AccountName);
+
 public sealed record MatPaperNamed(long Id, string Name, string? Color = null);
 
 public sealed record MatPaperInvoice
@@ -92,6 +98,9 @@ internal sealed class MatPaperClient : IDisposable
 
     private MatPaperClient(HttpClient http) => _http = http;
 
+    /// <summary>The name of this app in MatPaper's list of connected apps.</summary>
+    public const string ClientId = "thixpaper";
+
     /// <summary>Tests hand in their own handler (a fake MatPaper in memory).</summary>
     internal static Func<HttpMessageHandler>? HandlerForTests { get; set; }
 
@@ -109,6 +118,44 @@ internal sealed class MatPaperClient : IDisposable
         }
 
         return new MatPaperClient(http);
+    }
+
+    /// <summary>Starts the sign-in of this computer: MatPaper answers a code that the person confirms in the browser.</summary>
+    public async Task<MatPaperDeviceStart> StartDeviceSignInAsync(string deviceName, CancellationToken cancellationToken)
+    {
+        using var response = await PostDeviceAsync("device/start", new { client = ClientId, deviceName }, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed or HttpStatusCode.Unauthorized)
+        {
+            // a MatPaper from before the sign-in in the browser
+            throw new StorageException(StorageErrorKind.Unknown, "Dieser MatPaper kennt die Anmeldung im Browser noch nicht – er braucht ein Update.");
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new StorageException(StorageErrorKind.Unknown,
+                await ReadRefusalAsync(response, cancellationToken) ?? $"MatPaper hat die Anmeldung abgelehnt ({(int)response.StatusCode}).");
+        }
+
+        return await ReadAsync<MatPaperDeviceStart>(response, cancellationToken);
+    }
+
+    /// <summary>The key of this computer once the person allowed it in the browser; null while it waits (428).</summary>
+    public async Task<MatPaperDeviceToken?> PollDeviceSignInAsync(string deviceCode, CancellationToken cancellationToken)
+    {
+        using var response = await PostDeviceAsync("device/poll", new { deviceCode }, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.PreconditionRequired or HttpStatusCode.Accepted)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new StorageException(StorageErrorKind.Authentication,
+                await ReadRefusalAsync(response, cancellationToken) ?? "Die Anmeldung wurde abgelehnt oder ist abgelaufen. Bitte noch einmal.");
+        }
+
+        var token = await ReadAsync<MatPaperDeviceToken>(response, cancellationToken);
+        return string.IsNullOrEmpty(token.Token) ? throw Unreadable() : token;
     }
 
     public Task<MatPaperAccount> GetAccountAsync(CancellationToken cancellationToken) => GetJsonAsync<MatPaperAccount>("me", cancellationToken);
@@ -234,6 +281,35 @@ internal sealed class MatPaperClient : IDisposable
         }
     }
 
+    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken) ?? throw Unreadable();
+        }
+        catch (JsonException)
+        {
+            throw Unreadable();
+        }
+    }
+
+    /// <summary>A post of the sign-in: the answer comes back whatever its status (428 means "still waiting").</summary>
+    private async Task<HttpResponseMessage> PostDeviceAsync(string path, object body, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _http.PostAsJsonAsync(path, body, Json, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new StorageException(StorageErrorKind.Unreachable, $"MatPaper ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new StorageException(StorageErrorKind.Unreachable, "MatPaper antwortet nicht.", ex);
+        }
+    }
+
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
         HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
     {
@@ -265,8 +341,8 @@ internal sealed class MatPaperClient : IDisposable
         response.Dispose();
         throw status switch
         {
-            HttpStatusCode.Unauthorized => new StorageException(StorageErrorKind.Authentication, "MatPaper kennt den API-Schlüssel nicht (falsch oder widerrufen)."),
-            HttpStatusCode.Forbidden => new StorageException(StorageErrorKind.AccessDenied, refusal ?? "Der API-Schlüssel darf das nicht (nur lesen?)."),
+            HttpStatusCode.Unauthorized => new StorageException(StorageErrorKind.Authentication, "MatPaper kennt die Anmeldung dieses Computers nicht (mehr) – melde ihn unter Bibliotheken neu an."),
+            HttpStatusCode.Forbidden => new StorageException(StorageErrorKind.AccessDenied, refusal ?? "Die Anmeldung darf das nicht (nur lesen?)."),
             HttpStatusCode.NotFound => new StorageException(StorageErrorKind.Unknown, refusal ?? "MatPaper kennt das Dokument nicht (mehr)."),
             _ => new StorageException(StorageErrorKind.Unknown, refusal ?? $"MatPaper hat die Anfrage abgelehnt ({(int)status})."),
         };

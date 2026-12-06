@@ -182,7 +182,7 @@ public sealed class LibrariesPage : UserControl
 }
 
 /// <summary>
-/// Creates or edits a library in tabs: Allgemein (name and kind), Verbindung (the folder, the share with its account, or MatPaper with its address and API key)
+/// Creates or edits a library in tabs: Allgemein (name and kind), Verbindung (the folder, the share with its account, or MatPaper with its address and the sign-in of this computer in the browser – a code confirmed there)
 /// and Ablage (the template of the paths – not for MatPaper, which files by its own). Only the fields of the chosen kind show.
 /// </summary>
 public sealed class LibraryForm : UserControl
@@ -207,16 +207,19 @@ public sealed class LibraryForm : UserControl
     private readonly TextBox _userName = new();
     private readonly TextBox _password = new() { PasswordChar = '●' };
     private readonly TextBox _serverUrl = new() { Watermark = "https://paper.example.com" };
-    private readonly TextBox _apiKey = new() { PasswordChar = '●', Watermark = "mp_…" };
-    private readonly Button _check = Ui.Button("plug", "Verbindung prüfen");
-    private readonly TextBlock _account = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button _signIn = Ui.Button("globe", "Im Browser anmelden", "MatButton.Primary");
+    private readonly Border _codeCard = new() { IsVisible = false };
+    private readonly TextBlock _code = new() { FontSize = MatTokens.Type.Fs2xl, FontWeight = FontWeight.SemiBold, LetterSpacing = 3 };
+    private readonly TextBlock _account = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox _template = new();
     private readonly TextBlock _templateExample = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button _save = Ui.Button("save", "Speichern", "MatButton.Primary");
     private readonly Button _back = Ui.Button("back", "Zurück");
     private readonly Button _delete = Ui.Button("trash", "Entfernen", "MatButton.Danger");
     private string _accountName = "";
+    private string? _token;
     private Guid? _id;
+    private CancellationTokenSource? _signingIn;
 
     public LibraryForm()
     {
@@ -226,7 +229,7 @@ public sealed class LibraryForm : UserControl
         AutomationProperties.SetName(_userName, "Benutzername");
         AutomationProperties.SetName(_password, "Passwort");
         AutomationProperties.SetName(_serverUrl, "Adresse");
-        AutomationProperties.SetName(_apiKey, "API-Schlüssel");
+        AutomationProperties.SetName(_code, "Code für die Anmeldung");
         AutomationProperties.SetName(_template, "Ablagevorlage");
         _kind.SelectionChanged += (_, _) => ShowKind();
 
@@ -262,13 +265,23 @@ public sealed class LibraryForm : UserControl
             _fields.Add(nameof(LibraryInput.UserName), "Benutzername", _userName, "Leer: die Anmeldung von Windows bzw. macOS.", _connectionTab),
             _fields.Add(nameof(LibraryInput.Password), "Passwort", _password, "Bleibt auf diesem Computer (verschlüsselt), nie in der Cloud.", _connectionTab)));
 
+        var codeHint = new TextBlock { Text = "Bestätige diesen Code im Browser. ThixPaper verbindet sich, sobald du dort „Erlauben“ gewählt hast.", TextWrapping = TextWrapping.Wrap }
+            .Themed("MatText.Muted");
+        var cancelSignIn = Ui.Button("x", "Abbrechen");
+        cancelSignIn.Click += (_, _) => _signingIn?.Cancel();
+        _code.Use(TextBlock.ForegroundProperty, "Mat.AccentText");
+        _code.FontFamily = (FontFamily?)Application.Current?.FindResource("Mat.Mono") ?? FontFamily.Default;
+        _codeCard.Child = new StackPanel { Spacing = 8, Children = { Ui.Text("Dein Code", "MatText.Muted"), _code, codeHint, new ActionBar { Children = { cancelSignIn } } } };
+        _codeCard.Themed("MatCard");
+        _codeCard.Margin = new Thickness(0, 8, 0, 8);
+        _signIn.Click += async (_, _) => await SignInAsync();
         _account.Themed("MatText.Muted");
-        _check.Click += async (_, _) => await CheckAsync();
+        _account.Margin = new Thickness(12, 0, 0, 0);
         _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ServerUrl), "Adresse von MatPaper", _serverUrl, tab: _connectionTab));
-        _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ApiKey), "API-Schlüssel", _apiKey,
-            "In MatPaper unter Konto → API anlegen. Bleibt auf diesem Computer (verschlüsselt), nie in der Cloud. Ein Schlüssel ohne Schreibrecht zeigt die Dokumente nur an.", _connectionTab));
-        _matPaperPart.Children.Add(new ActionBar { Margin = new Thickness(0, 4, 0, 4), Children = { _check } });
-        _matPaperPart.Children.Add(_account);
+        _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ApiKey), "Anmeldung", new DockPanel { Children = { Ui.Docked(_signIn, Dock.Left), _account } },
+            "ThixPaper öffnet MatPaper im Browser; dort erlaubst du diesen Computer. Er bekommt einen eigenen Schlüssel, der verschlüsselt auf diesem Computer bleibt, nie in der Cloud. " +
+            "In MatPaper unter Konto → Verbundene Apps trennst du ihn wieder.", _connectionTab));
+        _matPaperPart.Children.Add(_codeCard);
         _connectionTab.Content = new StackPanel { Spacing = 4, Children = { _folderPart, _sharePart, _matPaperPart } };
 
         _templateExample.Themed("MatText.Muted");
@@ -308,6 +321,7 @@ public sealed class LibraryForm : UserControl
                 }
             }
         };
+        DetachedFromVisualTree += (_, _) => _signingIn?.Cancel();
         _frame.Body = PageFrame.FormBody(_tabs, 820);
         _frame.SetFooter(PageFrame.FormActions(_save, _back, _delete));
         Content = _frame;
@@ -325,6 +339,22 @@ public sealed class LibraryForm : UserControl
     internal TabControl Tabs => _tabs;
 
     internal Button SaveButton => _save;
+
+    internal TextBox ServerUrlBox => _serverUrl;
+
+    internal Button SignInButton => _signIn;
+
+    internal TextBlock CodeText => _code;
+
+    internal TextBlock AccountText => _account;
+
+    /// <summary>The snapshot draws the form while a sign-in waits for the browser.</summary>
+    internal void ShowCodeForSnapshot(string code)
+    {
+        _code.Text = code;
+        _codeCard.IsVisible = true;
+        _signIn.IsEnabled = false;
+    }
 
     public static string IconOf(LibraryKind kind) => kind switch
     {
@@ -346,7 +376,9 @@ public sealed class LibraryForm : UserControl
 
     public void Load(Guid? id)
     {
+        _signingIn?.Cancel();
         _id = id;
+        _token = null;
         _fields.Clear();
         _frame.Message.Hide();
         var library = id is { } known ? LibraryService.Find(known) : null;
@@ -361,10 +393,10 @@ public sealed class LibraryForm : UserControl
         _password.Text = "";
         _password.Watermark = library is { HasSecret: true, Kind: LibraryKind.NetworkShare } ? "gespeichert – leer lassen, um es zu behalten" : "";
         _serverUrl.Text = library?.ServerUrl ?? "";
-        _apiKey.Text = "";
-        _apiKey.Watermark = library is { HasSecret: true, Kind: LibraryKind.MatPaper } ? "gespeichert – leer lassen, um ihn zu behalten" : "mp_…";
         _accountName = library?.AccountName ?? "";
-        _account.Text = _accountName.Length > 0 ? $"Schlüssel von {_accountName}." : "";
+        var signedIn = library is { HasSecret: true, Kind: LibraryKind.MatPaper };
+        _account.Text = signedIn ? (_accountName.Length > 0 ? $"Angemeldet als {_accountName}." : "Angemeldet.") : "Noch nicht angemeldet.";
+        SetSignInLabel(signedIn ? "Neu anmelden" : "Im Browser anmelden");
         _template.Text = library?.PathTemplate ?? Library.DefaultPathTemplate;
         _delete.IsVisible = library is not null;
         _save.IsEnabled = _delete.IsEnabled = !AccessPolicy.IsConfigurationLocked;
@@ -411,31 +443,50 @@ public sealed class LibraryForm : UserControl
         _templateExample.Text = "Beispiel: " + example;
     }
 
-    private async Task CheckAsync()
+    private void SetSignInLabel(string text)
     {
+        _signIn.Content = new IconLabel { Icon = "globe", Text = text };
+        AutomationProperties.SetName(_signIn, text);
+    }
+
+    /// <summary>
+    /// The sign-in of this computer: MatPaper answers a code, the browser opens MatPaper's page to allow it, ThixPaper asks until the person said yes and then
+    /// checks the key it got (whose it is, what it may).
+    /// </summary>
+    private async Task SignInAsync()
+    {
+        if (_signingIn is not null)
+        {
+            return;
+        }
+
         _fields.Clear();
         _frame.Message.Hide();
-        _check.IsEnabled = false;
+        _signingIn = new CancellationTokenSource();
+        _signIn.IsEnabled = false;
+        var serverUrl = (_serverUrl.Text ?? "").Trim();
         try
         {
-            var key = (_apiKey.Text ?? "").Trim();
-            if (key.Length == 0 && _id is { } id && LibraryService.Find(id) is { HasSecret: true })
-            {
-                _frame.Message.Show("Der gespeicherte Schlüssel wird beim Öffnen geprüft. Gib einen neuen ein, um ihn hier zu prüfen.", InfoSeverity.Info);
-                return;
-            }
-
-            var account = await LibraryService.CheckMatPaperAsync((_serverUrl.Text ?? "").Trim(), key);
+            var start = await LibraryService.StartMatPaperSignInAsync(serverUrl, _signingIn.Token);
+            _code.Text = start.UserCode;
+            _codeCard.IsVisible = true;
+            Ui.OpenExternal(start.VerificationUrl);
+            var token = await LibraryService.WaitForMatPaperSignInAsync(serverUrl, start, _signingIn.Token);
+            var account = await LibraryService.CheckMatPaperAsync(serverUrl, token.Token, _signingIn.Token);
+            _token = token.Token;
             _accountName = account.DisplayName.Length > 0 ? account.DisplayName : account.Username;
-            _account.Text = account.CanWrite
-                ? $"Schlüssel „{account.KeyName}“ von {_accountName} – darf lesen und schreiben."
-                : $"Schlüssel „{account.KeyName}“ von {_accountName} – darf nur lesen.";
+            _account.Text = account.CanWrite ? $"Angemeldet als {_accountName} – darf lesen und schreiben." : $"Angemeldet als {_accountName} – darf nur lesen.";
+            SetSignInLabel("Neu anmelden");
             if (string.IsNullOrWhiteSpace(_name.Text))
             {
                 _name.Text = "MatPaper";
             }
 
-            _frame.Message.Show("Die Verbindung zu MatPaper steht.", InfoSeverity.Success);
+            _frame.Message.Show("Angemeldet. Speichere die Bibliothek, um sie zu öffnen.", InfoSeverity.Success);
+        }
+        catch (OperationCanceledException)
+        {
+            _frame.Message.Show("Die Anmeldung wurde abgebrochen.", InfoSeverity.Info);
         }
         catch (BusinessException exception)
         {
@@ -446,7 +497,10 @@ public sealed class LibraryForm : UserControl
         }
         finally
         {
-            _check.IsEnabled = true;
+            _codeCard.IsVisible = false;
+            _signIn.IsEnabled = true;
+            _signingIn.Dispose();
+            _signingIn = null;
         }
     }
 
@@ -465,14 +519,14 @@ public sealed class LibraryForm : UserControl
             Password = string.IsNullOrEmpty(_password.Text) ? null : _password.Text,
             ServerUrl = (_serverUrl.Text ?? "").Trim(),
             AccountName = _accountName,
-            ApiKey = string.IsNullOrWhiteSpace(_apiKey.Text) ? null : _apiKey.Text.Trim(),
+            ApiKey = Kind == LibraryKind.MatPaper ? _token : null,
             PathTemplate = (_template.Text ?? "").Trim(),
         };
         try
         {
             var library = LibraryService.Save(input);
             _password.Text = "";
-            _apiKey.Text = "";
+            _token = null;
             if (_id is null || LibraryService.Current?.Id == library.Id)
             {
                 if (Ui.MainOf(this) is { } window)

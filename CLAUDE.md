@@ -9,7 +9,8 @@ A **document management** for **Windows and macOS** (desktop app with a window a
 {Title}{Ext}`), with **MatPaper's metadata file** beside each document (`<file>.matpaper.json`: title, date, correspondent, type, project, tags, inbox,
 ASN, amounts) and `.thixpaper/` (manifest, catalog, saved searches, per-device journals, shared cache of thumbnails and recognised text, trash) –
 [docs/FORMAT.md](docs/FORMAT.md). A library lives in a **folder** here, on an **SMB share** (several computers open the same NAS library at once) or
-in **MatPaper** (its `/api/v1` with a personal key `mp_…`). New documents wait in `Eingang/` (the inbox) until someone takes them over.
+in **MatPaper** (its `/api/v1`; the computer signs in **in the browser** – `device/start` gives a code, the person allows it on MatPaper's page
+`/Account/Apps/Link`, `device/poll` gives the computer its own key `mp_…`, listed in MatPaper under Konto → Verbundene Apps). New documents wait in `Eingang/` (the inbox) until someone takes them over.
 **ThixCloud** = MatCloud (sibling repository `../MatCloud`, app id `paper`, contract 1.21.0, the general sync) keeps the libraries the same on every
 device (never passwords or API keys). UI language German; code, comments and identifiers English.
 
@@ -27,10 +28,10 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
     the analysis of a letter's text, the FTS query, PdfPig and PDFium on a sample), folder libraries (`LibraryTests`: the sample library, text and
     suggestions, taking over files by the template and moving along, "am Ort belassen", wrong input at its field, **two computers on one share** via
     `TestData.UseComputer` incl. a scanner's file in `Eingang/`, a renamed correspondent moving files, trash, import with duplicates, watched folders,
-    saved searches and totals, a new library), MatPaper against `FakeMatPaper` (`MatPaperTests`), ThixCloud against `FakeCloud` (`CloudSyncTests`),
+    saved searches and totals, a new library), MatPaper against `FakeMatPaper` (`MatPaperTests`: also the sign-in in the browser allowed, denied, an older MatPaper), ThixCloud against `FakeCloud` (`CloudSyncTests`),
     setup/autostart/updates (`PlatformTests`). No internet, no accounts.
   - `tests/ThixPaper.UiTests`: the UI rendered headless (`WindowTests`: first start, tiles/list and the toolbar, the menu's names, an inbox document
-    taken over, errors at the field, catalog form, saved search into the menu, files from the file dialog, keys, a MatPaper library read-only where
+    taken over, errors at the field, catalog form, saved search into the menu, files from the file dialog, keys, a MatPaper library signed in through the browser, a MatPaper library read-only where
     MatPaper decides, every snapshot picture in light and dark; `TitleBarTests`).
   `TestApp` clears the synchronization context and handles late dispatcher errors; static gates (`LibrarySession.OneByOneAsync`, `PreviewService`,
   `ImportService.AddAsync`, `LibraryService.ScanAsync`) run on the thread pool – a UI test's dispatcher that ends never keeps a slot.
@@ -69,7 +70,8 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
                        by its match words, type, amount, invoice number, title; MatPaper's default types)
   Sources/             IDocumentSource (the contract of a library), FolderSource (folder and SMB share: scan, journals + new files of Eingang/,
                        SaveMetaAsync files by the template – FilingMode Automatic/ByTemplate/KeepPlace –, add, trash, catalog, searches),
-                       MatPaperClient + MatPaperSource (/api/v1: list with changedSince, file, text, PATCH tags/amounts, upload; GET me tells
+                       MatPaperClient + MatPaperSource (/api/v1: the sign-in of the device – device/start, device/poll: 428 waits, 200 the key once,
+                       400 denied/expired; LibraryService.StartMatPaperSignInAsync/WaitForMatPaperSignInAsync –, list with changedSince, file, text, PATCH tags/amounts, upload; GET me tells
                        `features`: `filing` – PATCH of title, date, correspondent, type, project, ASN, review with createNames, a cleared field sent as
                        JSON null –, `delete` – DELETE –, `thumbnail` – its WebP for the tiles –; an older MatPaper keeps those read-only:
                        CanChangeFiling/CanDelete false; the catalog stays MatPaper's: CanEditCatalog false; HasTrash false – MatPaper keeps its own)

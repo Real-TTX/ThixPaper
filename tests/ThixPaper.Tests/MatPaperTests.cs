@@ -5,7 +5,7 @@ using ThixPaper.Core.Sources;
 namespace ThixPaper.Tests;
 
 /// <summary>
-/// A library in MatPaper against <see cref="FakeMatPaper"/>: the key checked, the documents listed with MatPaper's metadata, its text used for the search, tags and
+/// A library in MatPaper against <see cref="FakeMatPaper"/>: this computer signed in through the browser (allowed, denied, an older MatPaper), the key checked, the documents listed with MatPaper's metadata, its text used for the search, tags and
 /// amounts changed through PATCH, the filing (title, date, correspondent, type, inbox) and deleting of a MatPaper that can (<c>features</c>) – an older one keeps
 /// them read-only –, MatPaper's thumbnails, an upload landing in MatPaper's inbox (a duplicate told), the changes of another device taken by <c>changedSince</c>,
 /// a key that may only read, an unreachable server.
@@ -18,10 +18,12 @@ public sealed class MatPaperTests : IDisposable
     public MatPaperTests()
     {
         MatPaperClient.HandlerForTests = () => _server;
+        LibraryService.SignInPollInterval = TimeSpan.Zero;
     }
 
     public void Dispose()
     {
+        LibraryService.SignInPollInterval = null;
         LibraryService.Close();
         _data.Dispose();
     }
@@ -33,6 +35,51 @@ public sealed class MatPaperTests : IDisposable
         await LibraryService.OpenAsync(library.Id);
         await LibraryService.ScanAsync();
         return library;
+    }
+
+    [Fact]
+    public async Task This_computer_signs_in_through_the_browser_and_gets_its_own_key()
+    {
+        var start = await LibraryService.StartMatPaperSignInAsync(FakeMatPaper.Server + "/");
+        Assert.Equal("WXYZ-1234", start.UserCode);
+        Assert.Equal(FakeMatPaper.Server + "/Account/Apps/Link?code=WXYZ-1234", start.VerificationUrl);
+        Assert.Equal(Core.Infrastructure.AppInfo.MachineName, _server.DeviceName);
+
+        var token = await LibraryService.WaitForMatPaperSignInAsync(FakeMatPaper.Server, start);
+        Assert.Equal(FakeMatPaper.WriteKey, token.Token);
+        Assert.Equal(2, _server.Requests.Count(line => line == "POST /api/v1/device/poll"));
+
+        var account = await LibraryService.CheckMatPaperAsync(FakeMatPaper.Server, token.Token);
+        var library = LibraryService.Save(new LibraryInput { Name = "MatPaper", Kind = LibraryKind.MatPaper, ServerUrl = FakeMatPaper.Server, ApiKey = token.Token, AccountName = account.DisplayName });
+        await LibraryService.OpenAsync(library.Id);
+        await LibraryService.ScanAsync();
+        Assert.Equal(LibraryState.Ready, LibraryService.Status.State);
+        Assert.True(LibraryService.CanWrite);
+
+        // the code was used: it gives nothing twice
+        var again = await Assert.ThrowsAsync<BusinessException>(() => LibraryService.WaitForMatPaperSignInAsync(FakeMatPaper.Server, start));
+        Assert.Equal(nameof(LibraryInput.ApiKey), again.Field);
+    }
+
+    [Fact]
+    public async Task A_denied_sign_in_and_an_older_matpaper_are_told_and_nothing_is_saved_without_a_sign_in()
+    {
+        _server.DeviceAnswer = false;
+        var start = await LibraryService.StartMatPaperSignInAsync(FakeMatPaper.Server);
+        var denied = await Assert.ThrowsAsync<BusinessException>(() => LibraryService.WaitForMatPaperSignInAsync(FakeMatPaper.Server, start));
+        Assert.Contains("abgelehnt", denied.Message, StringComparison.Ordinal);
+        Assert.Equal(nameof(LibraryInput.ApiKey), denied.Field);
+
+        _server.HasDeviceSignIn = false;
+        var old = await Assert.ThrowsAsync<BusinessException>(() => LibraryService.StartMatPaperSignInAsync(FakeMatPaper.Server));
+        Assert.Contains("Update", old.Message, StringComparison.Ordinal);
+        Assert.Equal(nameof(LibraryInput.ServerUrl), old.Field);
+
+        var wrongUrl = await Assert.ThrowsAsync<BusinessException>(() => LibraryService.StartMatPaperSignInAsync("paper.example.com"));
+        Assert.Equal(nameof(LibraryInput.ServerUrl), wrongUrl.Field);
+
+        var unsigned = Assert.Throws<BusinessException>(() => LibraryService.Save(new LibraryInput { Name = "MatPaper", Kind = LibraryKind.MatPaper, ServerUrl = FakeMatPaper.Server }));
+        Assert.Equal(nameof(LibraryInput.ApiKey), unsigned.Field);
     }
 
     [Fact]

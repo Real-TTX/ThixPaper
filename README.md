@@ -9,7 +9,8 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 
 ## What it does
 
-- **Libraries**: a folder, an SMB share of the NAS (with its own sign-in) or a MatPaper server (with a personal API key). Every computer with the same
+- **Libraries**: a folder, an SMB share of the NAS (with its own sign-in) or a MatPaper server – signed in **in the browser** like ThixPhoto in MatPhoto:
+  ThixPaper shows a code, MatPaper asks "Erlauben?", and the computer appears in MatPaper under Konto → Verbundene Apps. Every computer with the same
   connection sees the same library – correspondents, types, tags, projects, saved searches, inbox and trash included.
 - **Sidebar** like ThixPhoto: Alle Dokumente, Eingang, Zuletzt hinzugefügt, Mit Betrag, then Korrespondenten, Dokumenttypen, Tags (with colours) and
   Projekte with their names, and the saved searches.
@@ -30,6 +31,8 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 | **Inbox** – a scan with what its text says | **List** – with tags and amounts |
 | ![Correspondents](docs/images/main-correspondents-light.png) | ![Library](docs/images/main-library-filing-light.png) |
 | **Korrespondenten** – recognised by their words | **Ablage** – the template of a library |
+| ![MatPaper](docs/images/main-library-matpaper-light.png) | |
+| **MatPaper** – this computer signed in through the browser | |
 
 ## Download
 

@@ -47,7 +47,7 @@ internal static class Snapshot
         "setup-welcome", "setup-options", "setup-progress", "setup-finish", "setup-update", "setup-uninstall",
         "main-documents", "main-documents-list", "main-inbox", "main-tag", "main-document", "main-document-invoice", "main-document-text", "main-document-inbox",
         "main-correspondents", "main-correspondent-form", "main-tags", "main-tag-form", "main-searches", "main-search-form", "main-import",
-        "main-libraries", "main-library-form", "main-library-connection", "main-library-filing", "main-trash",
+        "main-libraries", "main-library-form", "main-library-connection", "main-library-matpaper", "main-library-filing", "main-trash",
         .. SettingsTabs.Select(tab => $"main-settings-{tab}"),
         "main-about", "main-folded", "toast",
     ];
@@ -304,6 +304,11 @@ internal static class Snapshot
         window.LibraryForm.Tabs.SelectedIndex = 2;
         Settle(window);
         Save(window, folder, $"main-library-filing-{theme}.png", report);
+        window.ShowLibraryForm(LibraryService.List().First(library => library.Kind == LibraryKind.MatPaper).Id);
+        window.LibraryForm.Tabs.SelectedIndex = 1;
+        window.LibraryForm.ShowCodeForSnapshot("WXYZ-1234");
+        Settle(window);
+        Save(window, folder, $"main-library-matpaper-{theme}.png", report);
 
         window.ShowTrash();
         Settle(window, waitLonger: true);
