@@ -14,11 +14,16 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
   connection sees the same library – correspondents, types, tags, projects, saved searches, inbox and trash included.
 - **Sidebar** like ThixPhoto: Alle Dokumente, Eingang, Zuletzt hinzugefügt, Mit Betrag, then Korrespondenten, Dokumenttypen, Tags (with colours) and
   Projekte with their names, and the saved searches.
-- **Inbox**: new documents (dropped on the window, chosen, from a watched folder such as a scanner's, or saved by a scanner into `Eingang/` on the NAS)
+- **Inbox**: new documents (dropped on the window, chosen, from an import task watching a scanner's folder, or saved by a scanner into `Eingang/` on the NAS)
   are read – the text layer of a PDF, scans through the text recognition of Windows or macOS (else Tesseract) – and get **suggestions**: date, correspondent, type,
   amount, invoice number. "Übernehmen" files them by the **template** of the library (`{Correspondent}/{Year}/{DocumentType}/{Date} {Title}{Ext}`).
-- **Löschen und sperren** (like MatPaper's blocklist): the document goes, and the same content never comes in again – not by adding, a watched folder or a
+- **Löschen und sperren** (like MatPaper's blocklist): the document goes, and the same content never comes in again – not by adding, an import task or a
   scanner's file in `Eingang/` – until it is released under Papierkorb → Gesperrte Inhalte (`.thixpaper/blocklist.json`, the same on every computer).
+- **Aufgaben** (tasks of this computer, for every library): **import tasks** take the files of a folder (a pattern such as `*.pdf`, subfolders if wanted)
+  into the inbox with tags, correspondent, type and project of their own and then move them into "Importiert" or delete them – watching the folder or by
+  hand; **export tasks** copy documents (a filter or a saved search) into a folder outside the library by a template, with the `.matpaper.json` beside
+  each copy and a list `dokumente.csv` – by hand, hourly, daily or weekly, copying only what is new or changed (a renamed document moves its copy). Each
+  run with its lines under "Verlauf". "Exportieren …" copies the chosen documents (or the whole list) once.
 - **In MatPaper öffnen**: a MatPaper library (from the list of libraries and its form) and each of its documents open in MatPaper's web app.
 - **Full-text search** over title, text and names (umlauts folded, the start of a word is enough), filters for correspondent, type, tag and time,
   sums of the amounts of every list.
@@ -34,8 +39,8 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 | **Inbox** – a scan with what its text says | **List** – with tags and amounts |
 | ![Correspondents](docs/images/main-correspondents-light.png) | ![Library](docs/images/main-library-filing-light.png) |
 | **Korrespondenten** – recognised by their words | **Ablage** – the template of a library |
-| ![MatPaper](docs/images/main-library-matpaper-light.png) | |
-| **MatPaper** – this computer signed in through the browser | |
+| ![MatPaper](docs/images/main-library-matpaper-light.png) | ![Tasks](docs/images/main-tasks-light.png) |
+| **MatPaper** – this computer signed in through the browser | **Aufgaben** – a scanner's folder, a nightly backup, the documents for the tax adviser |
 
 ## Download
 
