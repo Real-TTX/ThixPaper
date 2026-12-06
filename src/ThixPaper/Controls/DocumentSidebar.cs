@@ -14,7 +14,7 @@ namespace ThixPaper.Controls;
 /// <summary>
 /// The menu of ThixPaper in MatDesktop's look (the items are MatNavItems), like the sidebar of ThixPhoto and MatPaper: the views of the library (Alle Dokumente,
 /// Eingang with the number waiting, Zuletzt hinzugefügt, Mit Betrag), then the names documents are sorted by – Korrespondenten, Dokumenttypen, Tags, Projekte, each
-/// a heading that opens its list page and folds out its names (a name shows its documents) – and the saved searches; below the line Hinzufügen, Bibliotheken,
+/// a heading that opens its list page and folds out its names (a name shows its documents) – and the saved searches; below the line Hinzufügen, Aufgaben, Bibliotheken,
 /// Papierkorb and Einstellungen; at the foot the state, the version (About) and the fold to a rail. Documents dragged from the list onto a tag get that tag.
 /// </summary>
 public sealed class DocumentSidebar : Border
@@ -26,6 +26,7 @@ public sealed class DocumentSidebar : Border
     public const string TrashKey = "trash";
     public const string SearchesKey = "searches";
     public const string ImportKey = "import";
+    public const string TasksKey = "tasks";
     public const string LibrariesKey = "libraries";
     public const string SettingsKey = "settings";
 
@@ -107,6 +108,7 @@ public sealed class DocumentSidebar : Border
         _addSearch.Click += (_, _) => AddSearchRequested?.Invoke(this, EventArgs.Empty);
 
         _bottom.Children.Add(Item(ImportKey, "upload", "Hinzufügen", $"{command}+I"));
+        _bottom.Children.Add(Item(TasksKey, "list-checks", "Aufgaben"));
         _bottom.Children.Add(Item(LibrariesKey, "database", "Bibliotheken"));
         _bottom.Children.Add(Item(TrashKey, "trash", "Papierkorb"));
         _bottom.Children.Add(Line());

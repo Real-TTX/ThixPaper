@@ -15,8 +15,8 @@ using ThixPaper.Dialogs;
 namespace ThixPaper.Pages;
 
 /// <summary>
-/// Hinzufügen: a large field to drop files and folders on (or choose them), the watched folders of this computer (a scanner's folder: what lands there comes into
-/// the inbox by itself) and what the text recognition can do here. Everything added waits in the inbox until it is taken over.
+/// Hinzufügen: a large field to drop files and folders on (or choose them), a line about the import tasks of this computer (a scanner's folder: what lands
+/// there comes into the inbox by itself – set up under Aufgaben) and what the text recognition can do here. Everything added waits in the inbox until it is taken over.
 /// </summary>
 public sealed class ImportPage : UserControl
 {
@@ -24,10 +24,9 @@ public sealed class ImportPage : UserControl
     private readonly Border _drop = new() { Padding = new Thickness(24, 40), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2) };
     private readonly Button _choose = Ui.Button("file-new", "Dateien wählen …", "MatButton.Primary");
     private readonly Button _chooseFolder = Ui.Button("folder-open", "Ordner wählen …");
-    private readonly EntryList<string> _watched;
-    private readonly Button _addWatched = Ui.Button("plus", "Ordner überwachen …");
-    private readonly Button _takeNow = Ui.Button("refresh", "Jetzt abholen");
-    private readonly Button _removeWatched = Ui.Button("trash", "Nicht mehr überwachen", "MatButton.Danger");
+    private readonly TextBlock _tasks = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button _openTasks = Ui.Button("list-checks", "Aufgaben öffnen");
+    private readonly Button _newImportTask = Ui.Button("plus", "Neue Import-Aufgabe");
     private readonly TextBlock _ocr = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Controls.Spinner _working = new() { Width = 18, Height = 18, IsVisible = false };
 
@@ -72,29 +71,9 @@ public sealed class ImportPage : UserControl
             }
         };
 
-        _watched = new EntryList<string>("Ordner suchen", "Überwachte Ordner", () => SettingsService.Get().WatchFolders, (folder, search) => EntryList<string>.Has(folder, search), folder => folder);
-        _watched.Table
-            .AddColumn("Ordner", "4*", folder => DataTable<string>.TextCell(folder))
-            .AddColumn("Zustand", "200", folder => Directory.Exists(folder) ? new StatePill("Wird überwacht", "eye", Tone.Success) : new StatePill("Nicht erreichbar", "alert", Tone.Warning));
-        _watched.Table.EmptyText = "Kein Ordner wird überwacht. Ein Scanner, der in einen Ordner speichert, liefert so direkt in den Eingang.";
-        _watched.Table.MinHeight = 120;
-        _watched.Table.SelectionChanged += (_, _) => UpdateActions();
-        _addWatched.Click += async (_, _) =>
-        {
-            if (await FolderPicker.PickAsync(this, "Ordner überwachen") is { } folder)
-            {
-                ChangeWatched(folders => [.. folders.Where(existing => !existing.Equals(folder, StringComparison.OrdinalIgnoreCase)), folder]);
-            }
-        };
-        _removeWatched.Click += (_, _) =>
-        {
-            if (_watched.Table.SelectedItem is { } folder)
-            {
-                ChangeWatched(folders => [.. folders.Where(existing => existing != folder)]);
-            }
-        };
-        _takeNow.Click += async (_, _) => await RunAsync(async () => Describe(await ImportService.TakeWatchedFilesAsync()));
-        ActionBar.SetSeparated(_removeWatched, true);
+        _openTasks.Click += (_, _) => Ui.MainOf(this)?.ShowTasks();
+        _newImportTask.Click += (_, _) => Ui.MainOf(this)?.ShowTaskForm(null, LibraryTaskKind.Import);
+        _tasks.Themed("MatText.Muted");
         _ocr.Themed("MatText.Muted");
 
         var body = new ScrollViewer
@@ -108,10 +87,9 @@ public sealed class ImportPage : UserControl
                 Children =
                 {
                     _drop,
-                    FormFields.Section("Überwachte Ordner"),
-                    new TextBlock { Text = "Neue Dateien in diesen Ordnern kommen von selbst in den Eingang; danach liegen sie dort im Unterordner „Importiert“ (nie gelöscht). Die Liste gilt nur für diesen Computer.", TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted"),
-                    _watched.Table,
-                    new ActionBar { Children = { _addWatched, _takeNow, _removeWatched } },
+                    FormFields.Section("Ordner überwachen"),
+                    _tasks,
+                    new ActionBar { Children = { _openTasks, _newImportTask } },
                     FormFields.Section("Texterkennung"),
                     _ocr,
                 },
@@ -154,8 +132,12 @@ public sealed class ImportPage : UserControl
 
     public void Refresh()
     {
-        _watched.Refresh();
         UpdateActions();
+        var imports = TaskService.List().Where(task => task is { Kind: LibraryTaskKind.Import, IsEnabled: true } && task.Schedule.Kind == ScheduleKind.Watch).ToList();
+        _tasks.Text = imports.Count == 0
+            ? "Ein Scanner, der in einen Ordner speichert, liefert direkt in den Eingang: Lege dafür eine Import-Aufgabe an. Sie holt neue Dateien von selbst und legt sie danach im Unterordner „Importiert“ ab – oder löscht sie."
+            : (imports.Count == 1 ? "1 Import-Aufgabe überwacht einen Ordner: " : $"{imports.Count} Import-Aufgaben überwachen Ordner: ") +
+              string.Join(", ", imports.Select(task => $"„{task.Name}“ ({task.Import?.Folder})")) + ". Neue Dateien dort kommen von selbst in den Eingang.";
         _ocr.Text = $"Scans und Bilder ohne Text liest {TextRecognition.Description}. Die erkannten Texte liegen im Cache der Bibliothek, damit andere Computer sie nicht noch einmal lesen.";
         _frame.ShowTools(LibraryService.Current is not null);
     }
@@ -189,28 +171,10 @@ public sealed class ImportPage : UserControl
         }
     }
 
-    private void ChangeWatched(Func<IReadOnlyList<string>, IReadOnlyList<string>> change)
-    {
-        try
-        {
-            SettingsService.Update(settings => settings with { WatchFolders = change(settings.WatchFolders) });
-            ImportService.StartWatching();
-        }
-        catch (BusinessException exception)
-        {
-            ShowMessage(exception.Message, InfoSeverity.Error);
-        }
-
-        Refresh();
-    }
-
     private void UpdateActions()
     {
         var canWrite = LibraryService.CanWrite;
-        var locked = AccessPolicy.IsConfigurationLocked;
         _choose.IsEnabled = _chooseFolder.IsEnabled = canWrite;
-        _addWatched.IsEnabled = !locked;
-        _takeNow.IsEnabled = canWrite && SettingsService.Get().WatchFolders.Count > 0;
-        _removeWatched.IsEnabled = !locked && _watched.Table.SelectedItem is not null;
+        _newImportTask.IsEnabled = !AccessPolicy.IsConfigurationLocked;
     }
 }

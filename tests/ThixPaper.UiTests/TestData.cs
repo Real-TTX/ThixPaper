@@ -134,7 +134,7 @@ internal sealed class TestData : IDisposable
         CloudClient.HandlerForTests = null;
         Core.Sources.MatPaperClient.HandlerForTests = null;
         LibraryService.SignInPollInterval = null;
-        ImportService.StopWatching();
+        TaskService.Stop();
         LibraryService.Close();
         AccessPolicy.UsePolicyReaderForTests(null);
         AutostartService.UseInMemoryEntry(null);

@@ -183,6 +183,10 @@ internal static class SelfTest
             await Settle();
             window.ShowImport();
             await Settle();
+            window.ShowTasks();
+            await Settle();
+            window.ShowTaskForm(null, LibraryTaskKind.Export);
+            await Settle();
             window.ShowLibraries();
             await Settle();
             Ensure(window.LibrariesPage.Table.ItemCount == 1, "no library listed");

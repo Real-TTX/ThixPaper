@@ -121,7 +121,6 @@ public partial class SettingsPage : UserControl
             ShareCacheSwitch.IsChecked = settings.ShareCache;
             ThumbnailSizeSlider.Value = settings.ThumbnailSize;
             SkipDuplicatesSwitch.IsChecked = settings.ImportSkipsDuplicates;
-            WatchFoldersRow.Description = settings.WatchFolders.Count == 0 ? "Keine. Neue Dateien eines überwachten Ordners (ein Scanner) kommen von selbst in den Eingang." : string.Join(", ", settings.WatchFolders);
             CheckUpdatesSwitch.IsChecked = settings.CheckForUpdates;
             AutoInstallSwitch.IsChecked = settings.InstallUpdatesAutomatically;
             foreach (var control in new Control[]
@@ -234,7 +233,7 @@ public partial class SettingsPage : UserControl
 
     // ---------------------------------------------------------------------------------------------------------------- Hinzufügen
 
-    private void OnWatchFoldersClick(object? sender, RoutedEventArgs e) => Ui.MainOf(this)?.ShowImport();
+    private void OnTasksClick(object? sender, RoutedEventArgs e) => Ui.MainOf(this)?.ShowTasks();
 
     // ---------------------------------------------------------------------------------------------------------------- Erweitert
 

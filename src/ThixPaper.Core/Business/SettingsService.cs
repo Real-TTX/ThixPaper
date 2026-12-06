@@ -87,18 +87,5 @@ public static class SettingsService
         {
             throw new BusinessException("Diese Auswahl gibt es nicht.");
         }
-
-        foreach (var folder in settings.WatchFolders)
-        {
-            if (!Path.IsPathFullyQualified(folder))
-            {
-                throw new BusinessException($"„{folder}“ ist kein vollständiger Pfad eines Ordners.", nameof(AppSettings.WatchFolders));
-            }
-        }
-
-        if (settings.WatchFolders.Count > 10)
-        {
-            throw new BusinessException("Höchstens 10 überwachte Ordner.", nameof(AppSettings.WatchFolders));
-        }
     }
 }

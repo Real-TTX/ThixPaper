@@ -40,7 +40,10 @@ public sealed record AppSettings
     /// <summary>Files the library has already (the same content: SHA-256) are left out of an import; twins within one import always are.</summary>
     public bool ImportSkipsDuplicates { get; init; } = true;
 
-    /// <summary>Folders of this computer whose new files go into the inbox (a scanner's folder); taken files move into "Importiert" there.</summary>
+    /// <summary>
+    /// The watched folders of earlier versions: read only to become import tasks (<see cref="Business.TaskService"/> does it once and empties the list); nothing
+    /// else uses it.
+    /// </summary>
     public IReadOnlyList<string> WatchFolders { get; init; } = [];
 
     // ---- Updates ----

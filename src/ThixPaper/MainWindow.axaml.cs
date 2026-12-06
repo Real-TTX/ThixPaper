@@ -19,7 +19,7 @@ namespace ThixPaper;
 
 /// <summary>
 /// The main window: the documents of the library (all, the inbox, the newest, with an amount, of a correspondent, type, tag or project, a saved search), one
-/// document, the lists of correspondents, types, tags and projects, the saved searches, Hinzufügen, the libraries, the trash, the settings and About in one window.
+/// document, the lists of correspondents, types, tags and projects, the saved searches, Hinzufügen, the tasks, the libraries, the trash, the settings and About in one window.
 /// Forms and the document open on top of a page and "Zurück" (or Esc) returns to it. Closing the window only hides it: ThixPaper keeps the library up to date in
 /// the tray / menu bar. Keys: Ctrl/Cmd+1 Alle Dokumente, +2 Eingang, +I Hinzufügen, +F search, +, Einstellungen, +B fold the menu, F5 read the library again,
 /// Esc back.
@@ -33,6 +33,8 @@ public partial class MainWindow : MatWindow
     private readonly Lazy<SearchesPage> _searches = new(() => new SearchesPage());
     private readonly Lazy<SearchForm> _searchForm = new(() => new SearchForm());
     private readonly Lazy<ImportPage> _import = new(() => new ImportPage());
+    private readonly Lazy<TasksPage> _tasks = new(() => new TasksPage());
+    private readonly Lazy<TaskForm> _taskForm = new(() => new TaskForm());
     private readonly Lazy<LibrariesPage> _libraries = new(() => new LibrariesPage());
     private readonly Lazy<LibraryForm> _libraryForm = new(() => new LibraryForm());
     private readonly Lazy<TrashPage> _trash = new(() => new TrashPage());
@@ -149,6 +151,10 @@ public partial class MainWindow : MatWindow
 
     public ImportPage ImportPage => _import.Value;
 
+    public TasksPage TasksPage => _tasks.Value;
+
+    public TaskForm TaskForm => _taskForm.Value;
+
     public LibrariesPage LibrariesPage => _libraries.Value;
 
     public LibraryForm LibraryForm => _libraryForm.Value;
@@ -245,6 +251,8 @@ public partial class MainWindow : MatWindow
 
     public void ShowImport() => ShowSection(DocumentSidebar.ImportKey, _import.Value);
 
+    public void ShowTasks() => ShowSection(DocumentSidebar.TasksKey, _tasks.Value);
+
     public void ShowLibraries() => ShowSection(DocumentSidebar.LibrariesKey, _libraries.Value);
 
     public void ShowTrash() => ShowSection(DocumentSidebar.TrashKey, _trash.Value);
@@ -289,6 +297,13 @@ public partial class MainWindow : MatWindow
         _ = _blocklist.Value.RefreshAsync();
     }
 
+    /// <summary>A task of this computer (null: a new one of <paramref name="kind"/>).</summary>
+    public void ShowTaskForm(Guid? id, LibraryTaskKind kind = LibraryTaskKind.Import)
+    {
+        _taskForm.Value.Load(id, kind);
+        Push(_taskForm.Value);
+    }
+
     public void ShowLibraryForm(Guid? id)
     {
         _libraryForm.Value.Load(id);
@@ -321,6 +336,9 @@ public partial class MainWindow : MatWindow
             case Pages.LibrariesPage libraries:
                 libraries.Refresh();
                 break;
+            case Pages.TasksPage tasks:
+                tasks.Refresh();
+                break;
         }
     }
 
@@ -345,6 +363,9 @@ public partial class MainWindow : MatWindow
                 break;
             case DocumentSidebar.ImportKey:
                 ShowImport();
+                break;
+            case DocumentSidebar.TasksKey:
+                ShowTasks();
                 break;
             case DocumentSidebar.LibrariesKey:
                 ShowLibraries();
@@ -419,6 +440,14 @@ public partial class MainWindow : MatWindow
             if (PageHost.Content is Pages.LibrariesPage libraries)
             {
                 libraries.ShowMessage(library is null ? "Die Bibliothek ist entfernt – die Dokumente sind unberührt." : $"„{library.Name}“ ist gespeichert.", InfoSeverity.Success);
+            }
+        };
+        _taskForm.Value.Closed = task =>
+        {
+            GoBack();
+            if (PageHost.Content is Pages.TasksPage tasks)
+            {
+                tasks.ShowMessage(task is null ? "Die Aufgabe ist gelöscht." : $"„{task.Name}“ ist gespeichert.", InfoSeverity.Success);
             }
         };
         _document.Value.Trashed = () =>

@@ -56,9 +56,9 @@
               <mat:MatSettingRow Title="Doppelte Dokumente überspringen" Description="Dateien, die die Bibliothek schon hat – derselbe Inhalt, auch unter anderem Namen –, bleiben beim Hinzufügen draußen.">
                 <ToggleSwitch x:Name="SkipDuplicatesSwitch" OnContent="" OffContent="" AutomationProperties.Name="Doppelte Dokumente überspringen" />
               </mat:MatSettingRow>
-              <mat:MatSettingRow Title="Überwachte Ordner" x:Name="WatchFoldersRow" BorderThickness="0" Description="Keine.">
-                <Button Click="OnWatchFoldersClick">
-                  <controls:IconLabel Icon="folder-open" Text="Verwalten …" />
+              <mat:MatSettingRow Title="Import- und Exportaufgaben" x:Name="TasksRow" BorderThickness="0" Description="Ordner, deren neue Dateien von selbst in den Eingang kommen (ein Scanner), und Exporte in einen Ordner – eingerichtet unter Aufgaben.">
+                <Button Click="OnTasksClick">
+                  <controls:IconLabel Icon="list-checks" Text="Aufgaben öffnen" />
                 </Button>
               </mat:MatSettingRow>
             </StackPanel>

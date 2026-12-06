@@ -51,6 +51,7 @@ public sealed class DocumentsPage : UserControl
     private readonly Button _addTag = Ui.Button("tag", "Tag …");
     private readonly Button _openFile = Ui.Button("external", "Mit Programm öffnen");
     private readonly Button _reveal = Ui.Button("folder-open", "Im Ordner zeigen");
+    private readonly Button _export = Ui.Button("export", "Exportieren …");
     private readonly Button _trash = Ui.Button("trash", "Papierkorb", "MatButton.Danger");
     private readonly Button _block = Ui.Button("x-circle", "Löschen und sperren", "MatButton.Danger");
     private readonly Button _add = Ui.Button("upload", "Hinzufügen", "MatButton.Primary");
@@ -144,12 +145,14 @@ public sealed class DocumentsPage : UserControl
         _addTag.Click += async (_, _) => await AddTagAsync();
         _openFile.Click += async (_, _) => await OpenFileAsync(reveal: false);
         _reveal.Click += async (_, _) => await OpenFileAsync(reveal: true);
+        _export.Click += async (_, _) => await ExportAsync();
         _trash.Click += async (_, _) => await TrashAsync();
         _block.Click += async (_, _) => await BlockAsync();
         _add.Click += async (_, _) => await AddFilesAsync(await FilePicker.PickDocumentsAsync(this, "Dokumente hinzufügen"));
         _saveSearch.Click += (_, _) => Ui.MainOf(this)?.ShowSearchForm(_searchId, _searchId is null ? new SavedSearch { Scope = _query.Scope, Filter = CurrentFilter() } : null);
         ActionBar.SetSeparated(_trash, true);
         _frame.AddHeaderButton(_working);
+        _frame.AddHeaderButton(_export);
         _frame.AddHeaderButton(_add);
         _frame.SetToolbar(_toolbar);
         _frame.Body = card;
@@ -182,6 +185,8 @@ public sealed class DocumentsPage : UserControl
     internal Button TrashButton => _trash;
 
     internal Button BlockButton => _block;
+
+    internal Button ExportButton => _export;
 
     internal Pager Pager => _pager;
 
@@ -396,12 +401,29 @@ public sealed class DocumentsPage : UserControl
         _openFile.IsEnabled = chosen.Count == 1;
         _reveal.IsVisible = LibraryService.CurrentRoot is not null;
         _reveal.IsEnabled = chosen.Count == 1;
+        _export.IsEnabled = LibraryService.Current is not null && (chosen.Count > 0 || _documents.ItemCount > 0);
+        ToolTip.SetTip(_export, chosen.Count > 0 ? "Die gewählten Dokumente in einen Ordner kopieren" : "Alle Dokumente dieser Liste in einen Ordner kopieren");
         _trash.IsVisible = DocumentService.CanDelete;
         _trash.IsEnabled = canWrite && chosen.Count > 0 && !AccessPolicy.IsDeleteDisabled;
         _trash.Content = new IconLabel { Icon = "trash", Text = DocumentService.HasTrash ? "Papierkorb" : "Löschen" };
         _block.IsVisible = DocumentService.CanBlock;
         _block.IsEnabled = _trash.IsEnabled;
         _add.IsEnabled = canWrite;
+    }
+
+    /// <summary>"Exportieren …": the chosen documents (none chosen: the whole list, every page) into a folder, by the library's template, with metadata files and a CSV list.</summary>
+    private async Task ExportAsync()
+    {
+        var chosen = Chosen;
+        var ids = chosen.Count > 0
+            ? chosen.Select(document => document.Id).ToList()
+            : DocumentService.QueryIds(_query with { Filter = CurrentFilter(), Sort = (DocumentSort)Math.Max(0, _sort.SelectedIndex) });
+        if (await FolderPicker.PickAsync(this, ids.Count == 1 ? "Ordner für das Dokument wählen" : $"Ordner für {ids.Count} Dokumente wählen") is not { } folder)
+        {
+            return;
+        }
+
+        await RunAsync(async () => TaskTexts.Describe(await ExportService.ExportAsync(ids, folder), folder));
     }
 
     private void OpenDocument(DocumentRecord document)

@@ -8,7 +8,7 @@ namespace ThixPaper.Tests;
 /// <summary>
 /// Folder libraries: reading the sample library, the full-text search, saving metadata (into MatPaper's file, the file filed by the template), the inbox,
 /// two computers on one share (journals, a scanner's file in the inbox folder), the catalog (a rename moves the documents), the trash, saved searches, the
-/// import with its duplicate check and the watched folders.
+/// import with its duplicate check (the import tasks: TaskTests).
 /// </summary>
 public sealed class LibraryTests : IDisposable
 {
@@ -16,7 +16,7 @@ public sealed class LibraryTests : IDisposable
 
     public void Dispose()
     {
-        ImportService.StopWatching();
+        TaskService.Stop();
         LibraryService.Close();
         _data.Dispose();
     }
@@ -270,25 +270,6 @@ public sealed class LibraryTests : IDisposable
         Assert.Empty(again.Added);
         Assert.Single(again.Duplicates);
         await Assert.ThrowsAsync<BusinessException>(() => ImportService.AddAsync([Path.Combine(outside, "bild.xyz")]));
-    }
-
-    [Fact]
-    public async Task A_watched_folder_brings_its_files_into_the_inbox_and_keeps_them_in_Importiert()
-    {
-        await TestData.OpenFolderAsync(_data.Samples());
-        var scanner = Path.Combine(_data.Folder, "Scanner");
-        Directory.CreateDirectory(scanner);
-        var file = Path.Combine(scanner, "scan-0815.pdf");
-        File.WriteAllBytes(file, SampleDocuments.WritePdf(SampleDocuments.All[4]));
-        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-1));
-        SettingsService.Update(settings => settings with { WatchFolders = [scanner] });
-
-        var result = await ImportService.TakeWatchedFilesAsync();
-
-        Assert.Equal("Eingang/scan-0815.pdf", Assert.Single(result.Added).Path);
-        Assert.False(File.Exists(file));
-        Assert.True(File.Exists(Path.Combine(scanner, ImportService.ImportedFolder, "scan-0815.pdf")));
-        Assert.Throws<BusinessException>(() => SettingsService.Update(settings => settings with { WatchFolders = ["relativ"] }));
     }
 
     [Fact]

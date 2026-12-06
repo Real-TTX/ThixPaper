@@ -28,17 +28,21 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
   - `tests/ThixPaper.Tests` (no UI): the format (`FormatTests`: MatPaper's sidecar read and written with foreign properties kept, the template,
     the analysis of a letter's text, the FTS query, PdfPig and PDFium on a sample), folder libraries (`LibraryTests`: the sample library, text and
     suggestions, taking over files by the template and moving along, "am Ort belassen", wrong input at its field, **two computers on one share** via
-    `TestData.UseComputer` incl. a scanner's file in `Eingang/`, a renamed correspondent moving files, trash, import with duplicates, watched folders,
-    saved searches and totals, a new library), MatPaper against `FakeMatPaper` (`MatPaperTests`: also the sign-in in the browser allowed, denied, an older MatPaper), ThixCloud against `FakeCloud` (`CloudSyncTests`),
+    `TestData.UseComputer` incl. a scanner's file in `Eingang/`, a renamed correspondent moving files, trash, import with duplicates,
+    saved searches and totals, a new library), the import and export tasks (`TaskTests`: wrong input at its field, an import task with pattern,
+    subfolders, defaults, moved or deleted files, a blocked content left out, the migration of the old watched folders, `TaskSchedule.NextRun` and the
+    scheduler on a pinned `AppClock`, an export by a template with sidecars and `dokumente.csv`, a second run copying only what changed and moving a renamed
+    document, the export of a MatPaper library, the one-off export, LockConfiguration, a task of another library), MatPaper against `FakeMatPaper` (`MatPaperTests`: also the sign-in in the browser allowed, denied, an older MatPaper), ThixCloud against `FakeCloud` (`CloudSyncTests`),
     setup/autostart/updates (`PlatformTests`). No internet, no accounts.
   - `tests/ThixPaper.UiTests`: the UI rendered headless (`WindowTests`: first start, tiles/list and the toolbar, the menu's names, an inbox document
     taken over, errors at the field, catalog form, saved search into the menu, files from the file dialog, keys, a MatPaper library signed in through the browser, a MatPaper library read-only where
-    MatPaper decides, every snapshot picture in light and dark; `TitleBarTests`).
+    MatPaper decides, every snapshot picture in light and dark; `TitleBarTests`; `TaskPageTests`: the tasks listed and filtered, a new export task saved and run with its
+    run in "Verlauf", wrong input at the field on its tab, "Exportieren …" of the document list).
   `TestApp` clears the synchronization context and handles late dispatcher errors; static gates (`LibrarySession.OneByOneAsync`, `PreviewService`,
-  `ImportService.AddAsync`, `LibraryService.ScanAsync`) run on the thread pool – a UI test's dispatcher that ends never keeps a slot.
+  `ImportService.AddAsync`/`TakeFolderAsync`, `LibraryService.ScanAsync`, `TaskService.RunAsync`, `ExportService.ExportAsync`) run on the thread pool – a UI test's dispatcher that ends never keeps a slot.
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`); the text recognition is off in tests
   (`TextRecognition.IsDisabledForTests`). `SampleDocuments` (Core) writes 15 made-up letters (12 filed, 3 in the inbox), a catalog with colours and two
-  saved searches: tests, self test and snapshots use it.
+  saved searches: tests, self test and snapshots use it (`SampleDocuments.CreateTasks`: three sample tasks with runs for the snapshots).
 - **Snapshots:** `dotnet run --project src/ThixPaper -- --snapshot docs/images` draws every window headless (light, dark) from the sample library
   "Familienablage" (+ a NAS and a MatPaper library that stay closed) with pinned clock 05.12.2026 14:32, version 1.0.0, computer ANNA-PC. A new page:
   add it to `Snapshot.cs` (`ThemedPictures`).
@@ -62,6 +66,8 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
   MatCloud/            COPY of MatCloud's contract (CloudApps.Paper, general sync, sign-in, CloudHandoff)
   Models/              Document (DocumentMeta, DocumentRecord, CatalogKind/CatalogEntry, DocumentScope/Sort/Filter/Query, DocumentResults,
                        SavedSearch, AmountTotal, DocumentSuggestion), Library, Trash (TrashEntry, ScanResult, WorkProgress, ImportResult),
+                       LibraryTask (LibraryTaskKind, TaskSchedule with NextRun, ImportTaskSettings, ExportTaskSettings + ExportSelection, LibraryTaskRun,
+                       ExportResult, FolderImportResult),
                        AppSettings, SyncState, InstallerConfig, BusinessException
   Files/               the format: LibraryLayout (paths, Eingang), DocumentSidecar (MatPaper's .matpaper.json, foreign properties kept),
                        PathTemplate (MatPaper's template), DocumentFormats, ContentHash (SHA-256), LibraryJournal (own file per device),
@@ -77,21 +83,27 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
                        JSON null –, `delete` – DELETE –, `thumbnail` – its WebP for the tiles –; an older MatPaper keeps those read-only:
                        CanChangeFiling/CanDelete false; the catalog stays MatPaper's: CanEditCatalog false; HasTrash false – MatPaper keeps its own)
   Infrastructure/      AppStore (thixpaper.db: libraries, sync state), DocumentIndex (index.db per library: documents, tags, FTS5 text – a cache),
-                       AppPaths, AppInfo, SettingsStore, TokenStore (DPAPI / Keychain), CloudClient, Log, ProblemReports
+                       AppPaths, AppInfo, SettingsStore, TokenStore (DPAPI / Keychain), CloudClient, Log, ProblemReports, TaskStore (tasks.json,
+                       task-runs.json in the data folder of this computer, the last 50 runs per task)
   Platform/            NetworkShares (SMB connect on Windows, mount on macOS), StorageException, FileSystemActions, Windows/, Mac/
   Business/            LibraryService (CRUD, open, scan, WebUrl/WebPage – MatPaper's web pages –, watch loop: journals every WatchIntervalSeconds, full scan every 15 min, MatPaper check),
                        LibrarySession (the open library, its catalog and searches, OneByOneAsync), DocumentService (query, totals, save with
                        validation – two of net/tax/gross give the third –, review, tags, trash, BlockAsync/ListBlockedAsync/ReleaseBlockedAsync – "Löschen und
                        sperren": FolderSource keeps the hashes in blocklist.json, ImportService and the inbox folder leave a blocked content out –, WebUrl of a document), CatalogService (names: catalog.json ∪ names in use;
                        a rename or delete goes into every document), SearchService, ImportService (files and folders into the inbox, duplicates by
-                       hash, watched folders → "Importiert"), TextService (background reader: library cache, MatPaper's text or here; suggestions into
+                       hash; TakeFolderAsync: the folder of an import task with its pattern and defaults → "Importiert" or deleted), ExportService (documents
+                       into a folder outside the library by a template, sidecars, dokumente.csv, the target's manifest .thixpaper-export.json: only new or
+                       changed files, a renamed document moves its copy), TaskService (the tasks of this computer: CRUD with validation, RunAsync one at a
+                       time per task, CancelAsync, Runs, NextRun, the scheduler Start/Stop/RunDue, the old AppSettings.WatchFolders migrated once), TextService (background reader: library cache, MatPaper's text or here; suggestions into
                        an untouched inbox document of Eingang/), PreviewService (thumbnails in the cache, pages), SampleDocuments, SettingsService,
                        AccessPolicy (LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableMatPaper), CloudSyncService +
                        CloudSyncItems, UpdateService, AutostartService, InstallService, InstallerOptions, MacAppBundle, Database
-src/ThixPaper          the app (Avalonia): App (start, single instance, setup, tray, watched folders), MainWindow (title bar with the library chooser,
+src/ThixPaper          the app (Avalonia): App (start, single instance, setup, tray, the task scheduler), MainWindow (title bar with the library chooser,
                        DocumentSidebar, page host with history), Pages/ (DocumentsPage: tiles or list, toolbar, actions, drop of files, drag onto a
-                       tag; DocumentPage: pages + form in tabs, suggestions, Übernehmen; CatalogPage + CatalogForm for all four kinds; SearchesPage +
-                       SearchForm; ImportPage (drop field, watched folders); LibrariesPage + LibraryForm (In MatPaper öffnen); TrashPage + BlocklistPage (Gesperrte Inhalte); DeleteQuestions; SettingsPage; AboutPage),
+                       tag, "Exportieren …"; DocumentPage: pages + form in tabs, suggestions, Übernehmen; CatalogPage + CatalogForm for all four kinds; SearchesPage +
+                       SearchForm; ImportPage (drop field, a line about the import tasks); TaskPages: TasksPage (sections –
+                       "Auf diesem Computer" = LocalTasksSection, a second "In MatPaper" plugs in through AddSection, tabs only with more than one) +
+                       TaskForm (Allgemein, Quelle/Ziel, Ablage/Auswahl, Verlauf = TaskRunsView) + TaskTexts; LibrariesPage + LibraryForm (In MatPaper öffnen); TrashPage + BlocklistPage (Gesperrte Inhalte); DeleteQuestions; SettingsPage; AboutPage),
                        Controls/ (DocumentSidebar, DocumentImages, NameBox, TagEditor, DateBox, PageFrame, EntryList, DataTable, ListToolbar, Pager,
                        ActionBar, FormFields, …), Dialogs/ (ChooseDialog, ConfirmDialog, FolderPicker, FilePicker), Tray/, Setup/, SelfTest, Snapshot
 tests/                 ThixPaper.Tests, ThixPaper.UiTests
@@ -110,6 +122,10 @@ docs/                  FORMAT.md (the library format), images/ (snapshots)
   below right) + form page (Speichern, Zurück, gap, Löschen); tabs for areas; only the fields that matter show; icons from the MatDesktop sprite;
   colours only from MatDesktop resources (`Use(...)`), except the colours of tags/projects (the person's own) and the white of a page.
   About opens from the version at the foot of the menu. No command palette.
+- **Tasks** (Aufgaben) belong to this computer (its data folder, never the cloud or the library: the folders are this computer's); a task runs only while
+  its library is open (`LibraryId` null: any – the migrated watched folders). Import folders and export targets must lie outside every library; the export
+  manifest `.thixpaper-export.json` lives in the target, not in the library format. MatPaper's own server-side tasks will be a second section of
+  `TasksPage` (`AddSection`), not mixed into `TaskService`.
 - Versioning: release `<major>.<minor>.<build>-<date>` (main), nightly `nightly-<build>-<date>` (dev), local `local-<date>`.
 - Git: branches `main` (release) and `dev` (nightly). Commits only under the owner's name – no co-author trailers, no assistant names in commits,
   PRs or branch names.

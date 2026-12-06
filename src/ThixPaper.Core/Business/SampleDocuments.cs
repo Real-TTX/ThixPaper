@@ -123,6 +123,68 @@ public static class SampleDocuments
         }
     }
 
+    /// <summary>
+    /// Three tasks of this computer for the library (the snapshots): the scanner's folder watched, a daily backup onto the NAS and the documents for the tax
+    /// adviser by hand – with a few runs before <see cref="Infrastructure.AppClock.Now"/>. The folders need not exist.
+    /// </summary>
+    internal static void CreateTasks(Guid libraryId, string scannerFolder, string backupFolder, string taxFolder)
+    {
+        var now = Infrastructure.AppClock.Now;
+        var scanner = new LibraryTask
+        {
+            Id = Guid.Parse("5a3c0e10-0000-4000-8000-000000000001"), Name = "Scanner im Flur", Kind = LibraryTaskKind.Import, LibraryId = libraryId,
+            Schedule = new TaskSchedule { Kind = ScheduleKind.Watch },
+            Import = new ImportTaskSettings { Folder = scannerFolder, Pattern = "*.pdf", Tags = ["Scan"] },
+            CreateDate = now.AddDays(-30), UpdateDate = now.AddDays(-30),
+        };
+        var backup = new LibraryTask
+        {
+            Id = Guid.Parse("5a3c0e10-0000-4000-8000-000000000002"), Name = "Sicherung auf die NAS", Kind = LibraryTaskKind.Export, LibraryId = libraryId,
+            Schedule = new TaskSchedule { Kind = ScheduleKind.Daily, Time = new TimeOnly(2, 0) },
+            Export = new ExportTaskSettings { TargetFolder = backupFolder, Selection = new ExportSelection { Scope = ExportScope.Reviewed }, PathTemplate = Library.DefaultPathTemplate },
+            CreateDate = now.AddDays(-30), UpdateDate = now.AddDays(-30),
+        };
+        var tax = new LibraryTask
+        {
+            Id = Guid.Parse("5a3c0e10-0000-4000-8000-000000000003"), Name = "Für die Steuerberaterin", Kind = LibraryTaskKind.Export, LibraryId = libraryId,
+            Schedule = new TaskSchedule { Kind = ScheduleKind.Manual },
+            Export = new ExportTaskSettings
+            {
+                TargetFolder = taxFolder, Selection = new ExportSelection { SavedSearchId = Guid.Parse("7c1e4d1a-0000-4000-8000-000000000001") },
+                PathTemplate = "{Year}/{Correspondent}/{Date} {Title}{Ext}", WithSidecar = false,
+            },
+            CreateDate = now.AddDays(-20), UpdateDate = now.AddDays(-20),
+        };
+        Infrastructure.TaskStore.UpdateTasks(_ => [scanner, backup, tax]);
+
+        LibraryTaskRun Run(LibraryTask task, TimeSpan ago, TimeSpan took, TaskRunState state, int items, string summary, params string[] log) => new()
+        {
+            TaskId = task.Id, Started = now - ago, Finished = now - ago + took, State = state, Items = items, Summary = summary, Log = log,
+        };
+
+        foreach (var run in new[]
+        {
+            Run(scanner, TimeSpan.FromHours(5.2), TimeSpan.FromSeconds(4), TaskRunState.Success, 2, "2 Dokumente in den Eingang.",
+                "Aufgenommen: Scan_20261205_0001.pdf → Eingang/Scan_20261205_0001.pdf", "Aufgenommen: Scan_20261205_0002.pdf → Eingang/Scan_20261205_0002.pdf",
+                "2 Dateien nach „Importiert“ verschoben."),
+            Run(scanner, TimeSpan.FromDays(23.1), TimeSpan.FromSeconds(3), TaskRunState.Success, 1, "1 Dokument in den Eingang · 1 hatte die Bibliothek schon.",
+                "Aufgenommen: Beitragsrechnung Hausrat 2027.pdf → Eingang/Beitragsrechnung Hausrat 2027.pdf", "Schon in der Bibliothek: Scan_0815.pdf",
+                "2 Dateien nach „Importiert“ verschoben."),
+            Run(backup, TimeSpan.FromHours(12.53), TimeSpan.FromSeconds(41), TaskRunState.Success, 3, "3 Dokumente kopiert · 1 verschoben · 8 unverändert.",
+                $"12 Dokumente nach {backupFolder}", "Kopiert: Malerbetrieb Kunz/2026/Rechnung/2026-10-30 Rechnung Wohnzimmer.pdf",
+                "Kopiert: Telefonica Nord/2026/Rechnung/2026-11-05 Mobilfunk November.pdf", "Kopiert: Sparkasse Lindenau/2026/Kontoauszug/2026-10-31 Kontoauszug Oktober.pdf",
+                "Verschoben: Unsortiert/2026/Ohne Typ/2026-10-08 Farbe.pdf → Baumarkt Ostend/2026/Quittung/2026-10-08 Farbe und Rollen.pdf", "8 Dokumente unverändert."),
+            Run(backup, TimeSpan.FromHours(36.53), TimeSpan.FromSeconds(12), TaskRunState.Failed, 0, "Der Ordner ließ sich nicht anlegen: Die NAS antwortet nicht.",
+                "Fehler: Der Ordner ließ sich nicht anlegen: Die NAS antwortet nicht."),
+            Run(backup, TimeSpan.FromHours(60.53), TimeSpan.FromMinutes(2.3), TaskRunState.Success, 12, "12 Dokumente kopiert.", $"12 Dokumente nach {backupFolder}"),
+            Run(tax, TimeSpan.FromDays(6.2), TimeSpan.FromSeconds(6), TaskRunState.Success, 4, "4 Dokumente kopiert.",
+                $"4 Dokumente nach {taxFolder}", "Kopiert: 2026/Dr. Sommer/2026-06-18 Zahnreinigung.pdf"),
+        })
+        {
+            Infrastructure.TaskStore.SaveRun(run);
+        }
+    }
+
     /// <summary>A one-page letter: a coloured band with the sender, the address field, the date, the subject and the body.</summary>
     public static byte[] WritePdf(Sample sample)
     {

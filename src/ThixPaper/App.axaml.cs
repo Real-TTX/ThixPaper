@@ -106,7 +106,7 @@ public partial class App : Application
         UiWatchdog.Start();
         Log.Info($"ThixPaper {AppInfo.Version} starting on {UpdateService.PlatformKey} ({string.Join(' ', args)})");
 
-        ImportService.StartWatching();
+        TaskService.Start();
         if (!SettingsService.Get().FirstStartDone)
         {
             SettingsService.Remember(settings => settings with { FirstStartDone = true });
@@ -237,6 +237,7 @@ public partial class App : Application
         }
 
         Step("cloud sync", CloudSyncService.Stop);
+        Step("tasks", TaskService.Stop);
         Step("tray icon", () => _trayIcon?.Dispose());
         if (_mainWindow is not null)
         {

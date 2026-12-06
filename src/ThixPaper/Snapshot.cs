@@ -47,6 +47,7 @@ internal static class Snapshot
         "setup-welcome", "setup-options", "setup-progress", "setup-finish", "setup-update", "setup-uninstall",
         "main-documents", "main-documents-list", "main-inbox", "main-tag", "main-document", "main-document-invoice", "main-document-text", "main-document-inbox",
         "main-correspondents", "main-correspondent-form", "main-tags", "main-tag-form", "main-searches", "main-search-form", "main-import",
+        "main-tasks", "main-task-form", "main-task-history",
         "main-libraries", "main-library-form", "main-library-connection", "main-library-matpaper", "main-library-filing", "main-trash",
         .. SettingsTabs.Select(tab => $"main-settings-{tab}"),
         "main-about", "main-folded", "toast",
@@ -217,7 +218,10 @@ internal static class Snapshot
         // one in the trash
         var receipt = DocumentService.Query(new DocumentQuery { Filter = new DocumentFilter { Text = "Kassenbon" } }).Items.Single();
         Wait(DocumentService.TrashAsync([receipt.Id]));
-        SettingsService.Update(settings => settings with { WatchFolders = [OperatingSystem.IsMacOS() ? "/Users/anna/Scans" : @"C:\Users\Anna\Scans"] });
+        // three tasks of this computer: the scanner's folder, a nightly backup onto the NAS, the documents for the tax adviser
+        var mac = OperatingSystem.IsMacOS();
+        SampleDocuments.CreateTasks(library.Id, mac ? "/Users/anna/Scans" : @"C:\Users\Anna\Scans", mac ? "/Volumes/Sicherung/Familienablage" : @"\\nas\sicherung\Familienablage",
+            mac ? "/Users/anna/Desktop/Steuer 2026" : @"C:\Users\Anna\Desktop\Steuer 2026");
     }
 
     private static void RenderMainWindow(string folder, string theme, SnapshotReport report)
@@ -291,6 +295,18 @@ internal static class Snapshot
         window.ShowImport();
         Settle(window);
         Save(window, folder, $"main-import-{theme}.png", report);
+
+        window.ShowTasks();
+        Settle(window);
+        Save(window, folder, $"main-tasks-{theme}.png", report);
+        var backup = TaskService.List().First(task => task.Kind == LibraryTaskKind.Export && task.Schedule.Kind == ScheduleKind.Daily);
+        window.ShowTaskForm(backup.Id);
+        window.TaskForm.Tabs.SelectedIndex = 1;
+        Settle(window);
+        Save(window, folder, $"main-task-form-{theme}.png", report);
+        window.TaskForm.ShowHistory();
+        Settle(window);
+        Save(window, folder, $"main-task-history-{theme}.png", report);
 
         window.ShowLibraries();
         Settle(window);
