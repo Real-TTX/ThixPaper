@@ -62,6 +62,9 @@ internal static class Ui
     /// <summary>Tests see what would be opened instead of starting the browser.</summary>
     internal static Action<string>? OpenExternalForTests { get; set; }
 
+    /// <summary>Tests see what would be copied to the clipboard.</summary>
+    internal static Action<string>? CopyForTests { get; set; }
+
     /// <summary>
     /// Subscribes to the events of the business layer only while <paramref name="control"/> is in a window: <paramref name="subscribe"/>
     /// when it comes (and then <paramref name="refresh"/>), <paramref name="unsubscribe"/> when it goes. A page that is not shown neither
@@ -189,6 +192,12 @@ internal static class Ui
     /// <summary>Copies a text to the clipboard of the window of <paramref name="control"/>.</summary>
     public static async Task CopyTextAsync(Control control, string text)
     {
+        if (CopyForTests is { } copy)
+        {
+            copy(text);
+            return;
+        }
+
         if (TopLevel.GetTopLevel(control)?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);

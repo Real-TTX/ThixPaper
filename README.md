@@ -29,7 +29,19 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
   sums of the amounts of every list.
 - **Document view**: the pages (PDFium), the metadata in tabs (Allgemein, Rechnung, Text, Datei), previous / next.
 - **MatPaper**: its documents, text, files and thumbnails; title, date, correspondent, type, project, tags, amounts and the inbox are changed through its API
-  (MatPaper files the document itself), documents are deleted there, new ones land in its inbox.
+  (MatPaper files the document itself), documents are deleted there, new ones land in its inbox (with their title; new names are made). A MatPaper of
+  today makes ThixPaper a full client – each part switches on only when MatPaper says it can, an older one keeps the rest as it was:
+  - the **lists of the browser**: the documents, the inbox (own and common) and the ignored ones, kept in step with what changed and what left a list;
+  - **its inbox**: MatPaper's own values are the suggestion ("Von MatPaper vorgeschlagen"), its proposals of new correspondent names and the archive
+    number on a label fill a field with one click, "Neu analysieren", "Texterkennung starten" for a found file, "Ignorieren" / "Wiederherstellen" (the
+    inbox's filter "Ignoriert"), "Übernehmen" into a storage location – a found file stays where it lies or moves by the template; no taking over while
+    MatPaper still reads the text;
+  - **its bin** (Wiederherstellen; MatPaper never empties it), **Löschen und sperren** with MatPaper's blocklist (administrators release);
+  - **its names** with all their fields: correspondents with match words, e-mail, phone, address and notes, tags with colour, document types
+    (administrators), projects with colour and "gemeinsam" (their owner) – a rename keeps the documents;
+  - **public links** of a document (with an expiry, copied to the clipboard), the **e-invoice** facts (VAT id, IBAN, buyer, buyer reference) and its XML,
+    owner, common area and storage location, **Nächste freie Nummer** for the archive number (hidden when MatPaper has archive numbers off), the rights of
+    each document (read-only where MatPaper says so).
 - **ThixCloud** (MatCloud, app id `paper`): the libraries are the same on every computer (never passwords or API keys).
 - Setup, autostart, tray / menu bar, OTA updates (optionally fully automatic), policies for administrators.
 

@@ -40,6 +40,7 @@ public sealed class DocumentsPage : UserControl
     private readonly ComboBox _tag;
     private readonly ComboBox _period;
     private readonly ComboBox _sort;
+    private readonly ComboBox _inboxView;
     private readonly ToggleButton _listToggle = new() { Content = new MatIcon { Icon = "list", Size = 16 } };
     private readonly Button _saveSearch = Ui.Button("filter", "Als Suche speichern");
     private readonly ListBox _documents = new() { SelectionMode = SelectionMode.Multiple };
@@ -69,6 +70,8 @@ public sealed class DocumentsPage : UserControl
         _tag = _toolbar.AddChoice("Tag", [AllTags], 140);
         _period = _toolbar.AddChoice("Zeitraum", Periods, 150);
         _sort = _toolbar.AddChoice("Sortierung", Sorts, 190);
+        _inboxView = _toolbar.AddChoice("Eingang", ["Wartend", "Ignoriert"], 130);
+        _inboxView.IsVisible = false;
         _listToggle.Themed("MatButton.Icon");
         AutomationProperties.SetName(_listToggle, "Als Liste zeigen");
         ToolTip.SetTip(_listToggle, "Liste oder Kacheln");
@@ -180,6 +183,8 @@ public sealed class DocumentsPage : UserControl
 
     internal ListToolbar Toolbar => _toolbar;
 
+    internal ComboBox InboxView => _inboxView;
+
     internal Button ReviewButton => _review;
 
     internal Button TrashButton => _trash;
@@ -218,12 +223,18 @@ public sealed class DocumentsPage : UserControl
 
         _title = search?.Name ?? name?.Name ?? scope switch
         {
-            DocumentScope.Inbox => "Eingang",
+            DocumentScope.Inbox or DocumentScope.Ignored => "Eingang",
             DocumentScope.Recent => "Zuletzt hinzugefügt",
             DocumentScope.WithAmount => "Mit Betrag",
             _ => "Alle Dokumente",
         };
         _query = new DocumentQuery { Scope = search?.Scope ?? scope, Filter = filter, Sort = scope == DocumentScope.Inbox ? DocumentSort.Added : _query.Sort };
+
+        // MatPaper's inbox has its ignored documents beside the waiting ones
+        _filling = true;
+        _inboxView.IsVisible = search is null && name is null && scope is DocumentScope.Inbox or DocumentScope.Ignored && DocumentService.HasLibraryInbox;
+        _inboxView.SelectedIndex = scope == DocumentScope.Ignored ? 1 : 0;
+        _filling = false;
         _saveSearch.Content = new IconLabel { Icon = "filter", Text = search is null ? "Als Suche speichern" : "Suche bearbeiten" };
         FillChoices(filter);
         _documents.SelectedItems?.Clear();
@@ -335,6 +346,11 @@ public sealed class DocumentsPage : UserControl
             return;
         }
 
+        if (_inboxView.IsVisible)
+        {
+            _query = _query with { Scope = _inboxView.SelectedIndex == 1 ? DocumentScope.Ignored : DocumentScope.Inbox };
+        }
+
         var query = _query with { Filter = CurrentFilter(), Sort = (DocumentSort)Math.Max(0, _sort.SelectedIndex), PageSize = IsList ? 100 : 60 };
         var page = DocumentService.Query(query);
         var chosenIds = Chosen.Select(document => document.Id).ToHashSet();
@@ -349,6 +365,8 @@ public sealed class DocumentsPage : UserControl
         _empty.IsVisible = page.Total == 0;
         _empty.Text = !hasLibrary
             ? "Noch keine Bibliothek. Lege unter Bibliotheken eine an – einen Ordner, eine Freigabe der NAS oder MatPaper."
+            : query.Scope == DocumentScope.Ignored && query.Filter.IsEmpty
+                ? "Kein ignoriertes Dokument. Was du im Eingang ignorierst, bietet MatPaper nicht wieder an – hier holst du es zurück."
             : query.Scope == DocumentScope.Inbox && query.Filter.IsEmpty
                 ? "Der Eingang ist leer. Ziehe Dokumente hierher oder füge sie mit „Hinzufügen“ hinzu."
                 : query.Filter.IsEmpty ? "Noch keine Dokumente. Ziehe Dateien hierher oder füge sie mit „Hinzufügen“ hinzu." : "Keine Dokumente passen dazu.";
@@ -396,7 +414,7 @@ public sealed class DocumentsPage : UserControl
         var canWrite = LibraryService.CanWrite;
         _open.IsEnabled = chosen.Count == 1;
         _review.IsVisible = DocumentService.CanChangeFiling;
-        _review.IsEnabled = canWrite && chosen.Any(document => !document.Meta.Reviewed);
+        _review.IsEnabled = canWrite && chosen.Any(document => !document.Meta.Reviewed && !document.IsIgnored && document.CanEdit && document.Remote?.IsBeingRead != true);
         _addTag.IsEnabled = canWrite && chosen.Count > 0;
         _openFile.IsEnabled = chosen.Count == 1;
         _reveal.IsVisible = LibraryService.CurrentRoot is not null;
@@ -404,7 +422,7 @@ public sealed class DocumentsPage : UserControl
         _export.IsEnabled = LibraryService.Current is not null && (chosen.Count > 0 || _documents.ItemCount > 0);
         ToolTip.SetTip(_export, chosen.Count > 0 ? "Die gewählten Dokumente in einen Ordner kopieren" : "Alle Dokumente dieser Liste in einen Ordner kopieren");
         _trash.IsVisible = DocumentService.CanDelete;
-        _trash.IsEnabled = canWrite && chosen.Count > 0 && !AccessPolicy.IsDeleteDisabled;
+        _trash.IsEnabled = canWrite && chosen.Count > 0 && chosen.All(document => document.IsOwner) && !AccessPolicy.IsDeleteDisabled;
         _trash.Content = new IconLabel { Icon = "trash", Text = DocumentService.HasTrash ? "Papierkorb" : "Löschen" };
         _block.IsVisible = DocumentService.CanBlock;
         _block.IsEnabled = _trash.IsEnabled;

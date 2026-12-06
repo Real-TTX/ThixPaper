@@ -7,7 +7,10 @@ using ThixPaper.Dialogs;
 
 namespace ThixPaper.Pages;
 
-/// <summary>The trash of the open library (<c>.thixpaper/trash</c>, shared by every computer): Wiederherstellen puts a document back where it was, Leeren deletes for good.</summary>
+/// <summary>
+/// The trash of the open library (<c>.thixpaper/trash</c>, shared by every computer): Wiederherstellen puts a document back where it was, Leeren deletes for good.
+/// In MatPaper (feature <c>trash</c>) its bin: Wiederherstellen, no Leeren – MatPaper never empties it.
+/// </summary>
 public sealed class TrashPage : UserControl
 {
     private readonly PageFrame _frame = new("Papierkorb", "Gelöschte Dokumente mit ihren Angaben – bis der Papierkorb geleert wird. Er gehört zur Bibliothek, jeder Computer sieht denselben.");
@@ -61,35 +64,62 @@ public sealed class TrashPage : UserControl
 
     public void ShowMessage(string message, InfoSeverity severity) => _frame.Message.Show(message, severity);
 
+    internal Button EmptyButton => _empty;
+
+    internal Button RestoreButton => _restore;
+
+    internal EntryList<TrashEntry> List => _list;
+
     public async Task RefreshAsync()
     {
-        _entries = await DocumentService.ListTrashAsync();
+        _frame.Message.Hide();
+        try
+        {
+            _entries = await DocumentService.ListTrashAsync();
+        }
+        catch (BusinessException exception)
+        {
+            _entries = [];
+            _frame.Message.Show(exception.Message, InfoSeverity.Error);
+        }
+
         _list.Refresh();
         UpdateActions();
+        var inMatPaper = LibraryService.Current is { Kind: LibraryKind.MatPaper };
+        _frame.Subtitle = DocumentService.HasTrash && !DocumentService.CanEmptyTrash
+            ? "Der Papierkorb von MatPaper: gelöschte Dokumente mit ihren Angaben. Wiederherstellen holt sie zurück."
+            : "Gelöschte Dokumente mit ihren Angaben – bis der Papierkorb geleert wird. Er gehört zur Bibliothek, jeder Computer sieht denselben.";
         if (!DocumentService.HasTrash && LibraryService.Current is not null)
         {
             _frame.Message.Show("Diese Bibliothek hat keinen Papierkorb in ThixPaper (MatPaper löscht in MatPaper).", InfoSeverity.Info);
+        }
+        else if (inMatPaper && !DocumentService.CanEmptyTrash)
+        {
+            _frame.Message.Show("MatPaper leert seinen Papierkorb nicht: gelöschte Dokumente bleiben dort, bis jemand sie wiederherstellt.", InfoSeverity.Info);
         }
     }
 
     private async Task RunAsync(Func<Task<string>> work)
     {
+        (string Text, InfoSeverity Severity) outcome;
         try
         {
-            ShowMessage(await work(), InfoSeverity.Success);
+            outcome = (await work(), InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
-            ShowMessage(exception.Message, InfoSeverity.Error);
+            outcome = (exception.Message, InfoSeverity.Error);
         }
 
         await RefreshAsync();
+        ShowMessage(outcome.Text, outcome.Severity);
     }
 
     private void UpdateActions()
     {
         var canWrite = LibraryService.CanWrite;
         _restore.IsEnabled = canWrite && _list.Table.SelectedItem is not null;
+        _empty.IsVisible = !DocumentService.HasTrash || DocumentService.CanEmptyTrash;
         _empty.IsEnabled = canWrite && _entries.Count > 0 && !AccessPolicy.IsDeleteDisabled;
         _blocked.IsVisible = DocumentService.CanBlock;
     }

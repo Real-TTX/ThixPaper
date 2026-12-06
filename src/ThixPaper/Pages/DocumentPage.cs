@@ -19,7 +19,10 @@ namespace ThixPaper.Pages;
 /// correspondent, type, project, tags, archive number), Rechnung (amounts, currency, invoice number, due date), Text (what was recognised) and Datei (where it lies,
 /// where it will go, the original name, size, pages). A document in the inbox shows the suggestions of its text and "Übernehmen" (save and file it). The buttons:
 /// Übernehmen / Speichern, Zurück, gap, Papierkorb; at the top the previous and next document of the list it came from (Alt+← →). In a MatPaper library title,
-/// date, correspondent, type and project are read-only (MatPaper changes them).
+/// date, correspondent, type and project are read-only in an older MatPaper; a MatPaper of today fills its inbox itself: the card "Von MatPaper vorgeschlagen"
+/// (its proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten, Ignorieren / Wiederherstellen) replaces ThixPaper's suggestions, the
+/// Rechnung tab shows the e-invoice facts and saves its XML, the Datei tab owner, common area, storage location and the public links; a document MatPaper
+/// lets the person only see is read-only.
 /// </summary>
 public sealed class DocumentPage : UserControl
 {
@@ -51,6 +54,30 @@ public sealed class DocumentPage : UserControl
     private readonly TextBlock _plannedPath = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Border _suggestionCard = new() { IsVisible = false, Margin = new Thickness(0, 0, 0, 12) };
     private readonly TextBlock _suggestionText = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Border _libraryCard = new() { IsVisible = false, Margin = new Thickness(0, 0, 0, 12) };
+    private readonly MatIcon _libraryIcon = new() { Icon = "sparkles", Size = 16 };
+    private readonly TextBlock _libraryTitle = new() { FontWeight = FontWeight.SemiBold };
+    private readonly TextBlock _libraryText = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly WrapPanel _proposals = new();
+    private readonly ComboBox _storageLocation = new() { MinWidth = 240 };
+    private readonly ComboBox _filingMode = new() { MinWidth = 240, ItemsSource = new[] { "Bleibt, wo die Datei liegt", "Nach der Vorlage des Speicherorts ablegen" }, SelectedIndex = 0 };
+    private readonly StackPanel _takeOver = new() { Spacing = 4 };
+    private readonly CheckBox _overwrite = new() { Content = "Vorhandene Angaben überschreiben", VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _analyze = Ui.Button("refresh", "Neu analysieren");
+    private readonly Button _startRecognition = Ui.Button("play", "Texterkennung starten");
+    private readonly Button _ignore = Ui.Button("eye-off", "Ignorieren");
+    private readonly Button _unignore = Ui.Button("restore", "Wiederherstellen");
+    private readonly StackPanel _invoiceFacts = new() { Spacing = 10 };
+    private readonly Button _saveXml = Ui.Button("download", "E-Rechnung (XML) speichern …");
+    private readonly StackPanel _sharePanel = new() { Spacing = 8, IsVisible = false };
+    private readonly StackPanel _shareLinks = new() { Spacing = 6 };
+    private readonly DateBox _shareExpires = new("Gültig bis");
+    private readonly Button _createLink = Ui.Button("link", "Link erstellen");
+    private readonly Button _nextAsn = IconButton("plus", "Nächste freie Nummer");
+    private readonly MatFormField _asnField;
+    private readonly MatFormField _projectField;
+    private IReadOnlyList<StorageLocation> _locations = [];
+    private int _libraryVersion;
     private readonly StackPanel _pages = new() { Spacing = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(16) };
     private readonly ScrollViewer _pageScroll = new() { HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
     private readonly TextBlock _zoomText = new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 48, TextAlignment = TextAlignment.Center };
@@ -98,20 +125,48 @@ public sealed class DocumentPage : UserControl
         _suggestionCard.Themed("MatCard");
         _suggestionCard.Padding = new Thickness(16);
 
+        // MatPaper's inbox: its values are the suggestion, its proposals, analyse again, ignore, where it is filed
+        AutomationProperties.SetName(_storageLocation, "Speicherort");
+        AutomationProperties.SetName(_filingMode, "Ablage der Datei");
+        _libraryText.Themed("MatText.Muted");
+        _takeOver.Children.Add(FormFields.Pair(
+            _fields.Add(nameof(DocumentInput.StorageLocationId), "Speicherort", _storageLocation, "Wohin MatPaper es beim Übernehmen ablegt.", _generalTab),
+            _fields.Add(nameof(DocumentInput.Filing), "Datei", _filingMode, "Für eine Datei, die MatPaper in einem Speicherort gefunden hat.", _generalTab)));
+        _analyze.Click += async (_, _) => await RunOnServerAsync(id => DocumentService.AnalyzeAsync(id, _overwrite.IsChecked == true), "MatPaper hat es neu analysiert.");
+        _startRecognition.Click += async (_, _) => await RunOnServerAsync(id => DocumentService.StartRecognitionAsync(id), "Die Texterkennung ist gestartet.");
+        _ignore.Click += async (_, _) => await SetIgnoredAsync(true);
+        _unignore.Click += async (_, _) => await SetIgnoredAsync(false);
+        _libraryCard.Child = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _libraryIcon, _libraryTitle } },
+                _libraryText,
+                _proposals,
+                _takeOver,
+                new ActionBar { Children = { _analyze, _overwrite, _startRecognition, _ignore, _unignore } },
+            },
+        };
+        _libraryCard.Themed("MatCard");
+        _libraryCard.Padding = new Thickness(16);
+
+        _nextAsn.Margin = new Thickness(6, 0, 0, 0);
+        _nextAsn.Click += async (_, _) => await NextArchiveNumberAsync();
+        _asnField = _fields.Add(nameof(DocumentInput.ArchiveSerialNumber), "Archivnummer", new DockPanel { Children = { Ui.Docked(_nextAsn, Dock.Right), _asn } },
+            "Die Nummer des Papieroriginals (ASN).", _generalTab);
+        _projectField = _fields.Add(nameof(DocumentInput.Project), "Projekt", _project, tab: _generalTab);
         _generalTab.Content = new StackPanel
         {
             Spacing = 4,
             Children =
             {
                 _suggestionCard,
+                _libraryCard,
                 _fields.Add(nameof(DocumentInput.Title), "Titel", _title, tab: _generalTab),
-                FormFields.Pair(
-                    _fields.Add(nameof(DocumentInput.Date), "Datum", _date, "Das Datum des Schreibens.", _generalTab),
-                    _fields.Add(nameof(DocumentInput.ArchiveSerialNumber), "Archivnummer", _asn, "Die Nummer des Papieroriginals (ASN).", _generalTab)),
+                FormFields.Pair(_fields.Add(nameof(DocumentInput.Date), "Datum", _date, "Das Datum des Schreibens.", _generalTab), _asnField),
                 _fields.Add(nameof(DocumentInput.Correspondent), "Korrespondent", _correspondent, "Von wem es kommt. Ein neuer Name wird angelegt.", _generalTab),
-                FormFields.Pair(
-                    _fields.Add(nameof(DocumentInput.DocumentType), "Dokumenttyp", _type, tab: _generalTab),
-                    _fields.Add(nameof(DocumentInput.Project), "Projekt", _project, tab: _generalTab)),
+                FormFields.Pair(_fields.Add(nameof(DocumentInput.DocumentType), "Dokumenttyp", _type, tab: _generalTab), _projectField),
                 _fields.Add(nameof(DocumentInput.Tags), "Tags", _tags, tab: _generalTab),
             },
         };
@@ -129,14 +184,31 @@ public sealed class DocumentPage : UserControl
                 FormFields.Pair(
                     _fields.Add(nameof(DocumentInput.InvoiceNumber), "Rechnungsnummer", _invoiceNumber, tab: _invoiceTab),
                     _fields.Add(nameof(DocumentInput.DueDate), "Fällig am", _due, tab: _invoiceTab)),
+                _invoiceFacts,
+                new ActionBar { Children = { _saveXml } },
             },
         };
+        _saveXml.Click += async (_, _) => await SaveXmlAsync();
         _text.Use(TextBox.FontFamilyProperty, "Mat.Mono");
         _textTab.Content = _text;
         _plannedPath.Themed("MatText.Muted");
         _openFile.Click += async (_, _) => await OpenFileAsync(reveal: false);
         _reveal.Click += async (_, _) => await OpenFileAsync(reveal: true);
-        _fileTab.Content = new StackPanel { Spacing = 12, Children = { _fileFacts, _plannedPath, new ActionBar { Children = { _openFile, _reveal } } } };
+
+        // the public links of a MatPaper document (its owner)
+        _createLink.Click += async (_, _) => await CreateLinkAsync();
+        _sharePanel.Children.Add(FormFields.Section("Öffentliche Links"));
+        _sharePanel.Children.Add(Ui.Text("Wer einen Link hat, sieht und lädt das Dokument ohne Anmeldung – bis er abläuft oder gelöscht wird.", "MatText.Muted"));
+        _sharePanel.Children.Add(_shareLinks);
+        _sharePanel.Children.Add(new DockPanel
+        {
+            Children =
+            {
+                Ui.Docked(new ActionBar { Children = { _createLink }, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom }, Dock.Right),
+                _fields.Add("Expires", "Gültig bis", _shareExpires, "Leer: ohne Ablauf.", _fileTab),
+            },
+        });
+        _fileTab.Content = new StackPanel { Spacing = 12, Children = { _fileFacts, _plannedPath, new ActionBar { Children = { _openFile, _reveal } }, _sharePanel } };
         _tabs.Items.Add(_generalTab);
         _tabs.Items.Add(_invoiceTab);
         _tabs.Items.Add(_textTab);
@@ -234,6 +306,42 @@ public sealed class DocumentPage : UserControl
 
     internal Border SuggestionCard => _suggestionCard;
 
+    internal Border LibraryCard => _libraryCard;
+
+    internal TextBlock LibraryTitle => _libraryTitle;
+
+    internal TextBlock LibraryText => _libraryText;
+
+    internal WrapPanel Proposals => _proposals;
+
+    internal ComboBox StorageLocationBox => _storageLocation;
+
+    internal Button IgnoreButton => _ignore;
+
+    internal Button UnignoreButton => _unignore;
+
+    internal Button AnalyzeButton => _analyze;
+
+    internal TextBox ArchiveNumberBox => _asn;
+
+    internal MatFormField ArchiveNumberField => _asnField;
+
+    internal Button NextArchiveNumberButton => _nextAsn;
+
+    internal StackPanel InvoiceFacts => _invoiceFacts;
+
+    internal Button SaveXmlButton => _saveXml;
+
+    internal StackPanel SharePanel => _sharePanel;
+
+    internal StackPanel ShareLinks => _shareLinks;
+
+    internal DateBox ShareExpiresBox => _shareExpires;
+
+    internal Button CreateLinkButton => _createLink;
+
+    internal StackPanel FileFacts => _fileFacts;
+
     internal int PageCount => _pages.Children.Count;
 
     public void ShowMessage(string message, InfoSeverity severity) => _frame.Message.Show(message, severity);
@@ -284,21 +392,26 @@ public sealed class DocumentPage : UserControl
         _due.Value = meta.DueDate;
         _text.Text = DocumentService.GetText(document.Id) is { Length: > 0 } text ? text : document.HasText ? "Kein Text erkannt." : "Der Text wird gerade gelesen …";
 
-        var canWrite = LibraryService.CanWrite;
+        // MatPaper decides per document: canEdit (else everything read-only), isOwner (delete, block, share)
+        var canWrite = LibraryService.CanWrite && document.CanEdit;
         var canFile = canWrite && DocumentService.CanChangeFiling;
         _title.IsReadOnly = !canFile;
         _date.IsReadOnly = !canFile;
         _correspondent.IsEnabled = _type.IsEnabled = _project.IsEnabled = canFile;
         _asn.IsReadOnly = !canFile;
+        _asnField.IsVisible = DocumentService.HasArchiveNumbers;
+        _nextAsn.IsVisible = canFile;
+        _projectField.Hint = DocumentService.ProjectsMustExist ? "Nur ein Projekt, das es in MatPaper schon gibt – MatPaper legt Projekte nicht über ein Dokument an." : null;
         _tags.IsReadOnly = !canWrite;
         _net.IsReadOnly = _tax.IsReadOnly = _gross.IsReadOnly = _currency.IsReadOnly = _invoiceNumber.IsReadOnly = !canWrite || meta.IsEInvoice;
         _due.IsReadOnly = !canWrite || meta.IsEInvoice;
-        _review.IsVisible = canFile && !meta.Reviewed;
+        _review.IsVisible = canFile && !meta.Reviewed && !document.IsIgnored;
+        _review.IsEnabled = document.Remote?.IsBeingRead != true;
         _save.IsEnabled = canWrite;
         _save.Theme = _review.IsVisible ? Ui.Theme("MatButton.Ghost") : Ui.Theme("MatButton.Primary");
         _save.Classes.Set("primary", !_review.IsVisible);
         _trash.IsVisible = DocumentService.CanDelete;
-        _trash.IsEnabled = canWrite && !AccessPolicy.IsDeleteDisabled;
+        _trash.IsEnabled = LibraryService.CanWrite && document.IsOwner && !AccessPolicy.IsDeleteDisabled;
         _trash.Content = new IconLabel { Icon = "trash", Text = DocumentService.HasTrash ? "Papierkorb" : "Löschen" };
         _block.IsVisible = DocumentService.CanBlock;
         _block.IsEnabled = _trash.IsEnabled;
@@ -307,7 +420,11 @@ public sealed class DocumentPage : UserControl
         var index = _list.ToList().IndexOf(document.Id);
         _previous.IsEnabled = index > 0;
         _next.IsEnabled = index >= 0 && index < _list.Count - 1;
-        if (!canFile && canWrite)
+        if (LibraryService.CanWrite && !document.CanEdit)
+        {
+            _frame.Message.Show("Dieses Dokument darfst du in MatPaper nur ansehen.", InfoSeverity.Info);
+        }
+        else if (!canFile && canWrite)
         {
             _frame.Message.Show("Titel, Datum, Korrespondent, Typ und Projekt änderst du in MatPaper selbst; Tags und Beträge hier.", InfoSeverity.Info);
         }
@@ -317,8 +434,346 @@ public sealed class DocumentPage : UserControl
         }
 
         FillFileFacts(document);
-        ShowSuggestion(document);
+        FillInvoiceFacts(document);
+        if (DocumentService.HasLibraryInbox)
+        {
+            _suggestion = null;
+            _suggestionCard.IsVisible = false;
+            ShowLibraryInbox(document, canFile);
+        }
+        else
+        {
+            _libraryCard.IsVisible = false;
+            ShowSuggestion(document);
+        }
+
+        _ = LoadShareLinksAsync(document);
         ShowPlannedPath();
+    }
+
+    /// <summary>The e-invoice facts MatPaper read from its data (read-only) and its XML.</summary>
+    private void FillInvoiceFacts(DocumentRecord document)
+    {
+        _invoiceFacts.Children.Clear();
+        var facts = document.Remote;
+        _saveXml.IsVisible = facts?.HasXml == true;
+        if (facts is not { HasInvoiceFacts: true })
+        {
+            _invoiceFacts.IsVisible = false;
+            return;
+        }
+
+        _invoiceFacts.IsVisible = true;
+        _invoiceFacts.Children.Add(FormFields.Section("Aus der E-Rechnung"));
+        AddFact(_invoiceFacts, "USt-IdNr. des Rechnungsstellers", facts.SellerVatId);
+        AddFact(_invoiceFacts, "IBAN des Rechnungsstellers", facts.SellerIban);
+        AddFact(_invoiceFacts, "Rechnungsempfänger", facts.BuyerName);
+        AddFact(_invoiceFacts, "Leitweg-ID / Käuferreferenz", facts.BuyerReference);
+    }
+
+    private static void AddFact(Panel panel, string label, string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
+        panel.Children.Add(new StackPanel { Spacing = 2, Children = { Ui.Text(label, "MatText.FieldLabel"), new SelectableTextBlock { Text = value, TextWrapping = TextWrapping.Wrap } } });
+    }
+
+    /// <summary>
+    /// A document of MatPaper's inbox: MatPaper filled correspondent, type, date and amounts itself – they are its suggestion. The card says so, offers its
+    /// proposals (new correspondent names, an existing one, the ASN on a label), "Neu analysieren", "Texterkennung starten" for a found file, "Ignorieren", the
+    /// storage location and keep/refile for "Übernehmen"; an ignored document gets "Wiederherstellen".
+    /// </summary>
+    private void ShowLibraryInbox(DocumentRecord document, bool canFile)
+    {
+        var version = ++_libraryVersion;
+        _proposals.Children.Clear();
+        var pending = !document.Meta.Reviewed && !document.IsIgnored;
+        _libraryCard.IsVisible = pending || document.IsIgnored;
+        if (!_libraryCard.IsVisible)
+        {
+            return;
+        }
+
+        var processing = document.Remote?.Processing ?? DocumentProcessing.Done;
+        _libraryIcon.Icon = document.IsIgnored ? "eye-off" : "sparkles";
+        _libraryTitle.Text = document.IsIgnored ? "Ignoriert" : "Von MatPaper vorgeschlagen";
+        _libraryText.Text = document.IsIgnored
+            ? "MatPaper bietet dieses Dokument nicht wieder an. „Wiederherstellen“ holt es in den Eingang zurück."
+            : processing switch
+            {
+                DocumentProcessing.Queued or DocumentProcessing.Running => "MatPaper liest den Text noch – übernehmen lässt es sich, sobald er gelesen ist.",
+                DocumentProcessing.Deferred => "Eine Datei, die MatPaper in einem Speicherort gefunden hat; ihr Text ist noch nicht gelesen. „Texterkennung starten“ liest ihn jetzt, „Übernehmen“ auch.",
+                DocumentProcessing.Failed => "Die Texterkennung in MatPaper ist fehlgeschlagen – trage die Angaben selbst ein.",
+                _ => "MatPaper hat Korrespondent, Typ, Datum und Beträge aus dem Text eingetragen. Prüfe sie und übernimm das Dokument.",
+            };
+        _takeOver.IsVisible = pending && canFile;
+        _analyze.IsVisible = _overwrite.IsVisible = pending && canFile;
+        _startRecognition.IsVisible = pending && canFile && processing == DocumentProcessing.Deferred;
+        _ignore.IsVisible = pending && canFile;
+        _unignore.IsVisible = document.IsIgnored && canFile;
+        if (pending)
+        {
+            _ = LoadLibraryInboxAsync(document, canFile, version);
+        }
+    }
+
+    private async Task LoadLibraryInboxAsync(DocumentRecord document, bool canFile, int version)
+    {
+        try
+        {
+            var proposals = await DocumentService.GetProposalsAsync(document.Id);
+            var locations = canFile ? await DocumentService.ListStorageLocationsAsync() : [];
+            if (version != _libraryVersion)
+            {
+                return;
+            }
+
+            _locations = locations;
+            _storageLocation.ItemsSource = locations.Select(location => location.Name).ToList();
+            var meant = locations.ToList().FindIndex(location => location.Id == document.Remote?.StorageLocationId);
+            _storageLocation.SelectedIndex = locations.Count == 0 ? -1 : Math.Max(0, meant);
+            _filingMode.SelectedIndex = 0;
+            if (!canFile)
+            {
+                return;
+            }
+
+            foreach (var name in proposals.NewCorrespondents)
+            {
+                _proposals.Children.Add(Proposal("user", $"Neuer Korrespondent: {name}", () => _correspondent.Value = name));
+            }
+
+            if (proposals.ExistingCorrespondent is { } existing && !existing.Equals(_correspondent.Value, StringComparison.CurrentCultureIgnoreCase))
+            {
+                _proposals.Children.Add(Proposal("user", $"Korrespondent: {existing}", () => _correspondent.Value = existing));
+            }
+
+            if (proposals.ArchiveSerialNumber is { } asn && DocumentService.HasArchiveNumbers && asn.ToString(CultureInfo.InvariantCulture) != _asn.Text)
+            {
+                _proposals.Children.Add(Proposal("tag", $"Archivnummer vom Etikett: {asn}", () => _asn.Text = asn.ToString(CultureInfo.InvariantCulture)));
+            }
+        }
+        catch (BusinessException exception)
+        {
+            if (version == _libraryVersion)
+            {
+                _libraryText.Text = exception.Message;
+            }
+        }
+    }
+
+    /// <summary>One proposal of MatPaper: a click fills the field.</summary>
+    private Button Proposal(string icon, string text, Action fill)
+    {
+        var button = Ui.Button(icon, text);
+        button.Margin = new Thickness(0, 0, 6, 6);
+        button.Click += (_, _) =>
+        {
+            fill();
+            button.IsVisible = false;
+        };
+        return button;
+    }
+
+    private async Task RunOnServerAsync(Func<long, Task<DocumentRecord>> change, string done)
+    {
+        if (_document is null)
+        {
+            return;
+        }
+
+        _frame.Message.Hide();
+        try
+        {
+            var changed = await change(_document.Id);
+            _document = changed;
+            Fill(changed);
+            _frame.Message.Show(done, InfoSeverity.Success);
+        }
+        catch (BusinessException exception)
+        {
+            _frame.Message.Show(exception.Message, InfoSeverity.Error);
+        }
+    }
+
+    private async Task SetIgnoredAsync(bool ignored)
+    {
+        if (_document is null)
+        {
+            return;
+        }
+
+        _frame.Message.Hide();
+        try
+        {
+            await DocumentService.SetIgnoredAsync([_document.Id], ignored);
+            if (DocumentService.Find(_document.Id) is { } changed)
+            {
+                _document = changed;
+                Fill(changed);
+            }
+
+            _frame.Message.Show(ignored ? "Ignoriert – MatPaper bietet es nicht wieder an." : "Zurück im Eingang.", InfoSeverity.Success);
+        }
+        catch (BusinessException exception)
+        {
+            _frame.Message.Show(exception.Message, InfoSeverity.Error);
+        }
+    }
+
+    private async Task NextArchiveNumberAsync()
+    {
+        _fields.Clear();
+        try
+        {
+            _asn.Text = (await DocumentService.NextArchiveNumberAsync()).Number.ToString(CultureInfo.InvariantCulture);
+        }
+        catch (BusinessException exception)
+        {
+            if (!_fields.ShowError(exception.Field, exception.Message))
+            {
+                _frame.Message.Show(exception.Message, InfoSeverity.Error);
+            }
+        }
+    }
+
+    private async Task SaveXmlAsync()
+    {
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        var name = Path.GetFileNameWithoutExtension(document.Meta.OriginalFileName ?? document.FileName) + ".xml";
+        if (await FilePicker.PickSaveAsync(this, "E-Rechnung speichern", name, "XRechnung", "*.xml") is not { } target)
+        {
+            return;
+        }
+
+        try
+        {
+            await DocumentService.SaveEInvoiceXmlAsync(document.Id, target);
+            _frame.Message.Show($"Gespeichert: {target}", InfoSeverity.Success);
+        }
+        catch (BusinessException exception)
+        {
+            _frame.Message.Show(exception.Message, InfoSeverity.Error);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------- public links
+
+    private async Task LoadShareLinksAsync(DocumentRecord document)
+    {
+        _shareLinks.Children.Clear();
+        _sharePanel.IsVisible = DocumentService.CanShare && document.IsOwner;
+        if (!_sharePanel.IsVisible)
+        {
+            return;
+        }
+
+        IReadOnlyList<ShareLink> links;
+        try
+        {
+            links = await DocumentService.ListShareLinksAsync(document.Id);
+        }
+        catch (BusinessException exception)
+        {
+            _shareLinks.Children.Add(Ui.Text(exception.Message, "MatText.Muted"));
+            return;
+        }
+
+        if (_document?.Id != document.Id)
+        {
+            return;
+        }
+
+        _shareLinks.Children.Clear();
+        if (links.Count == 0)
+        {
+            _shareLinks.Children.Add(Ui.Text("Noch kein Link.", "MatText.Muted"));
+        }
+
+        var now = Core.Infrastructure.AppClock.Now;
+        foreach (var link in links)
+        {
+            var copy = IconButton("copy", "Link kopieren");
+            copy.Click += async (_, _) =>
+            {
+                await Ui.CopyTextAsync(this, link.Url);
+                _frame.Message.Show("Der Link ist in der Zwischenablage.", InfoSeverity.Success);
+            };
+            var delete = IconButton("trash", "Link löschen");
+            delete.Click += async (_, _) => await DeleteLinkAsync(link);
+            var expiry = link.Expires is { } expires
+                ? (link.IsExpired(now) ? "abgelaufen am " : "gültig bis ") + expires.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)
+                : "ohne Ablauf";
+            var url = new SelectableTextBlock { Text = link.Url, TextWrapping = TextWrapping.Wrap };
+            var detail = Ui.Text($"{expiry} · erstellt {Formats.When(link.Created)}", "MatText.Muted");
+            _shareLinks.Children.Add(new DockPanel
+            {
+                Tag = link.Id,
+                Children =
+                {
+                    Ui.Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { copy, delete } }, Dock.Right),
+                    new StackPanel { Spacing = 2, Children = { url, detail } },
+                },
+            });
+        }
+    }
+
+    private async Task CreateLinkAsync()
+    {
+        if (_document is not { } document)
+        {
+            return;
+        }
+
+        _fields.Clear();
+        if (!_shareExpires.TryValue(out var expires))
+        {
+            _fields.ShowError("Expires", "Gib das Datum als TT.MM.JJJJ an, z. B. 31.12.2026.");
+            return;
+        }
+
+        try
+        {
+            var link = await DocumentService.CreateShareLinkAsync(document.Id, expires);
+            _shareExpires.Text = "";
+            await Ui.CopyTextAsync(this, link.Url);
+            _frame.Message.Show("Der Link ist erstellt und in der Zwischenablage.", InfoSeverity.Success);
+            await LoadShareLinksAsync(document);
+        }
+        catch (BusinessException exception)
+        {
+            if (!_fields.ShowError(exception.Field, exception.Message))
+            {
+                _frame.Message.Show(exception.Message, InfoSeverity.Error);
+            }
+        }
+    }
+
+    private async Task DeleteLinkAsync(ShareLink link)
+    {
+        if (_document is not { } document ||
+            !await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Link löschen?", "Wer den Link hat, sieht das Dokument danach nicht mehr.", "Löschen", isDestructive: true))
+        {
+            return;
+        }
+
+        try
+        {
+            await DocumentService.DeleteShareLinkAsync(document.Id, link.Id);
+            _frame.Message.Show("Der Link ist gelöscht.", InfoSeverity.Success);
+            await LoadShareLinksAsync(document);
+        }
+        catch (BusinessException exception)
+        {
+            _frame.Message.Show(exception.Message, InfoSeverity.Error);
+        }
     }
 
     private void FillFileFacts(DocumentRecord document)
@@ -334,6 +789,22 @@ public sealed class DocumentPage : UserControl
         Fact("Ursprünglicher Name", document.Meta.OriginalFileName ?? document.FileName);
         Fact("Art und Größe", $"{DocumentImages.KindLabel(document)} · {Formats.Bytes(document.Size)}" + (document.PageCount > 0 ? $" · {document.PageCount} {(document.PageCount == 1 ? "Seite" : "Seiten")}" : ""));
         Fact("Hinzugefügt", Formats.When(document.AddedDate));
+        if (document.Remote is { } facts)
+        {
+            if (facts.StorageLocation is { } location)
+            {
+                Fact(document.Meta.Reviewed ? "Speicherort in MatPaper" : "Soll in den Speicherort", location);
+            }
+
+            if (facts.Owner is { } owner)
+            {
+                Fact("Gehört", owner + (facts.IsCommon ? " · gemeinsam (jeder sieht und bearbeitet es)" : ""));
+            }
+            else if (facts.IsCommon)
+            {
+                Fact("Gehört", "gemeinsam (jeder sieht und bearbeitet es)");
+            }
+        }
         if (document.ContentHash.Length > 0)
         {
             Fact("Prüfsumme (SHA-256)", document.ContentHash);
@@ -443,12 +914,23 @@ public sealed class DocumentPage : UserControl
             return;
         }
 
+        if (review && DocumentService.HasLibraryInbox)
+        {
+            // MatPaper's inbox: into the storage location chosen, the found file kept or filed by the template
+            input = input with
+            {
+                StorageLocationId = _storageLocation.SelectedIndex >= 0 && _storageLocation.SelectedIndex < _locations.Count ? _locations[_storageLocation.SelectedIndex].Id : null,
+                Filing = _filingMode.SelectedIndex == 1 ? FilingMode.ByTemplate : FilingMode.KeepPlace,
+            };
+        }
+
         try
         {
             var saved = await DocumentService.SaveAsync(input with { Reviewed = review });
             _document = saved;
             Fill(saved);
-            _frame.Message.Show(review ? $"Übernommen und abgelegt: {saved.Path}" : "Gespeichert.", InfoSeverity.Success);
+            var filed = saved.Remote?.StorageLocation is { } location ? $"Übernommen und in „{location}“ abgelegt." : $"Übernommen und abgelegt: {saved.Path}";
+            _frame.Message.Show(review ? filed : "Gespeichert.", InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
