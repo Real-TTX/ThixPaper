@@ -154,6 +154,12 @@ internal sealed partial class FakeMatPaper : HttpMessageHandler
             return Ok(Me(key));
         }
 
+        // the imports, exports and connections of an administrator (FakeMatPaper.Tasks.cs)
+        if (TryTasks(request, cancellationToken) is { } tasks)
+        {
+            return await tasks;
+        }
+
         // the lists, the upload, the inbox, the bin, the blocklist, the names, the links (FakeMatPaper.Documents.cs)
         if (await RouteDocumentsAsync(request, key, route, segments, query, cancellationToken) is { } answered)
         {

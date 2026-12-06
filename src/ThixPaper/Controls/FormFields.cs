@@ -68,6 +68,33 @@ public sealed class FormFields
         return true;
     }
 
+    /// <summary>
+    /// Shows several errors at once, each at its field (MatPaper names every wrong field of a form), and opens the tab of the first one shown. False when
+    /// none of the names is a visible field.
+    /// </summary>
+    public bool ShowErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        Clear();
+        TabItem? first = null;
+        var shown = false;
+        foreach (var (field, message) in errors)
+        {
+            foreach (var match in _fields.Where(entry => string.Equals(entry.Field, field, StringComparison.OrdinalIgnoreCase) && entry.FormField.IsVisible))
+            {
+                match.FormField.Error = message;
+                first ??= match.Tab;
+                shown = true;
+            }
+        }
+
+        if (first?.Parent is TabControl tabs)
+        {
+            tabs.SelectedItem = first;
+        }
+
+        return shown;
+    }
+
     /// <summary>A heading inside a form tab ("Löschungen", "Versionen").</summary>
     public static TextBlock Section(string title, bool isFirst = false)
     {

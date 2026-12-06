@@ -35,6 +35,10 @@ public partial class MainWindow : MatWindow
     private readonly Lazy<ImportPage> _import = new(() => new ImportPage());
     private readonly Lazy<TasksPage> _tasks = new(() => new TasksPage());
     private readonly Lazy<TaskForm> _taskForm = new(() => new TaskForm());
+    private readonly Lazy<MatPaperRuleForm> _matPaperRuleForm = new(() => new MatPaperRuleForm());
+    private readonly Lazy<MatPaperGroupForm> _matPaperGroupForm = new(() => new MatPaperGroupForm());
+    private readonly Lazy<MatPaperExportForm> _matPaperExportForm = new(() => new MatPaperExportForm());
+    private readonly Lazy<MatPaperConnectionForm> _matPaperConnectionForm = new(() => new MatPaperConnectionForm());
     private readonly Lazy<LibrariesPage> _libraries = new(() => new LibrariesPage());
     private readonly Lazy<LibraryForm> _libraryForm = new(() => new LibraryForm());
     private readonly Lazy<TrashPage> _trash = new(() => new TrashPage());
@@ -154,6 +158,14 @@ public partial class MainWindow : MatWindow
     public TasksPage TasksPage => _tasks.Value;
 
     public TaskForm TaskForm => _taskForm.Value;
+
+    public MatPaperRuleForm MatPaperRuleForm => _matPaperRuleForm.Value;
+
+    public MatPaperGroupForm MatPaperGroupForm => _matPaperGroupForm.Value;
+
+    public MatPaperExportForm MatPaperExportForm => _matPaperExportForm.Value;
+
+    public MatPaperConnectionForm MatPaperConnectionForm => _matPaperConnectionForm.Value;
 
     public LibrariesPage LibrariesPage => _libraries.Value;
 
@@ -304,6 +316,32 @@ public partial class MainWindow : MatWindow
         Push(_taskForm.Value);
     }
 
+    /// <summary>An import rule of MatPaper (null: a new one, in the group <paramref name="groupId"/> when given).</summary>
+    public void ShowMatPaperRuleForm(long? id, long? groupId)
+    {
+        _matPaperRuleForm.Value.Start(id, groupId: groupId);
+        Push(_matPaperRuleForm.Value);
+    }
+
+    public void ShowMatPaperGroupForm(long? id)
+    {
+        _matPaperGroupForm.Value.Start(id);
+        Push(_matPaperGroupForm.Value);
+    }
+
+    /// <summary>An export task of MatPaper (<paramref name="type"/>: <c>backup</c> or <c>export</c> for a new one).</summary>
+    public void ShowMatPaperExportForm(long? id, string type)
+    {
+        _matPaperExportForm.Value.Start(id, type);
+        Push(_matPaperExportForm.Value);
+    }
+
+    public void ShowMatPaperConnectionForm(long? id, string kind)
+    {
+        _matPaperConnectionForm.Value.Start(id, kind);
+        Push(_matPaperConnectionForm.Value);
+    }
+
     public void ShowLibraryForm(Guid? id)
     {
         _libraryForm.Value.Load(id);
@@ -450,6 +488,23 @@ public partial class MainWindow : MatWindow
                 tasks.ShowMessage(task is null ? "Die Aufgabe ist gelöscht." : $"„{task.Name}“ ist gespeichert.", InfoSeverity.Success);
             }
         };
+        foreach (var form in new MatPaperForm[] { _matPaperRuleForm.Value, _matPaperGroupForm.Value, _matPaperExportForm.Value, _matPaperConnectionForm.Value })
+        {
+            form.Done = message =>
+            {
+                GoBack();
+                if (PageHost.Content is Pages.TasksPage tasks)
+                {
+                    tasks.ShowMatPaper();
+                    tasks.ShowMessage(message, InfoSeverity.Success);
+                }
+                else if (PageHost.Content is MatPaperGroupForm group)
+                {
+                    group.Start(group.GroupId);
+                }
+            };
+        }
+
         _document.Value.Trashed = () =>
         {
             GoBack();

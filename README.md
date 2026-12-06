@@ -24,6 +24,11 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
   hand; **export tasks** copy documents (a filter or a saved search) into a folder outside the library by a template, with the `.matpaper.json` beside
   each copy and a list `dokumente.csv` – by hand, hourly, daily or weekly, copying only what is new or changed (a renamed document moves its copy). Each
   run with its lines under "Verlauf". "Exportieren …" copies the chosen documents (or the whole list) once.
+- **Aufgaben → In MatPaper** (a MatPaper library, its administrators): MatPaper's own **import rules** (a folder of the server, IMAP/POP3 mailboxes
+  with their filters, SMB shares – with "Verbindung testen", "Durchsuchen" and a dry run "Vorschau"), **import groups** (shared target, schedule and
+  source, rules in running order), **backups and exports**, the **task history** with each log (cancel a running one) and the **connections** (passwords
+  are only ever written; Google Drive, OneDrive and OAuth mailboxes are connected in the browser). Run now, start over, on/off; MatPaper's own checks show
+  at their fields. Somebody who is no administrator gets a note and "In MatPaper öffnen".
 - **In MatPaper öffnen**: a MatPaper library (from the list of libraries and its form) and each of its documents open in MatPaper's web app.
 - **Full-text search** over title, text and names (umlauts folded, the start of a word is enough), filters for correspondent, type, tag and time,
   sums of the amounts of every list.

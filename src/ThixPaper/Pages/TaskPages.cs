@@ -12,9 +12,9 @@ using ThixPaper.Dialogs;
 namespace ThixPaper.Pages;
 
 /// <summary>
-/// Aufgaben: the import and export tasks in sections. "Auf diesem Computer" lists the tasks of this computer (<see cref="LocalTasksSection"/>); a MatPaper library
-/// will add a second section "In MatPaper" (MatPaper's own import tasks, import groups, export tasks and history, for administrators) through
-/// <see cref="AddSection"/> – it is not there yet. With one section the page shows it without tabs.
+/// Aufgaben: the import and export tasks in sections (<see cref="AddSection"/>). "Auf diesem Computer" lists the tasks of this computer
+/// (<see cref="LocalTasksSection"/>); with a MatPaper library open, "In MatPaper" shows MatPaper's own import rules and groups, export tasks, history and
+/// connections (<see cref="MatPaperTasksSection"/>, for its administrators). With one section the page shows it without tabs.
 /// </summary>
 public sealed class TasksPage : UserControl
 {
@@ -22,17 +22,23 @@ public sealed class TasksPage : UserControl
         "Ordner, deren neue Dateien von selbst in den Eingang kommen (ein Scanner, Downloads), und Exporte in einen Ordner (eine Sicherung, die Steuerberaterin). Eine Aufgabe läuft, solange ihre Bibliothek geöffnet ist.");
     private readonly TabControl _tabs = new();
     private readonly List<(TabItem Tab, Func<bool> IsAvailable)> _sections = [];
+    private List<TabItem> _shown = [];
 
     public TasksPage()
     {
         Local = new LocalTasksSection(this);
+        MatPaper = new MatPaperTasksSection(this);
         AddSection("Auf diesem Computer", Local, () => true);
+        AddSection("In MatPaper", MatPaper, () => MatPaperTaskService.IsMatPaperOpen);
         Content = _frame;
-        Ui.WhileShown(this, () => TaskService.Changed += OnChanged, () => TaskService.Changed -= OnChanged, Refresh);
+        Ui.WhileShown(this, Subscribe, Unsubscribe, Refresh);
     }
 
     /// <summary>The tasks of this computer.</summary>
     internal LocalTasksSection Local { get; }
+
+    /// <summary>MatPaper's own tasks (a MatPaper library is open).</summary>
+    internal MatPaperTasksSection MatPaper { get; }
 
     internal TabControl Sections => _tabs;
 
@@ -40,7 +46,7 @@ public sealed class TasksPage : UserControl
 
     public void HideMessage() => _frame.Message.Hide();
 
-    /// <summary>A section of the page (a tab when there are several): its header, its content and when it shows (MatPaper's tasks: a MatPaper library, an administrator).</summary>
+    /// <summary>A section of the page (a tab when there are several): its header, its content and when it shows (MatPaper's tasks: a MatPaper library).</summary>
     public void AddSection(string header, Control content, Func<bool> isAvailable)
     {
         _sections.Add((new TabItem { Header = header, Content = null, Tag = content }, isAvailable));
@@ -51,11 +57,32 @@ public sealed class TasksPage : UserControl
     {
         ArrangeSections();
         Local.Refresh();
+        if (MatPaperTaskService.IsMatPaperOpen)
+        {
+            _ = MatPaper.ReloadAsync();
+        }
+    }
+
+    /// <summary>Opens the section "In MatPaper" (when it shows).</summary>
+    public void ShowMatPaper()
+    {
+        var tab = _sections.FirstOrDefault(section => section.Tab.Tag == MatPaper).Tab;
+        if (tab is not null && _tabs.Items.Contains(tab))
+        {
+            _tabs.SelectedItem = tab;
+        }
     }
 
     private void ArrangeSections()
     {
         var shown = _sections.Where(section => section.IsAvailable()).ToList();
+        if (shown.Select(section => section.Tab).SequenceEqual(_shown) && _frame.Body is not null)
+        {
+            return;
+        }
+
+        var selected = _tabs.SelectedItem;
+        _shown = [.. shown.Select(section => section.Tab)];
         foreach (var (tab, _) in _sections)
         {
             tab.Content = null;
@@ -76,7 +103,22 @@ public sealed class TasksPage : UserControl
         }
 
         _frame.Body = _tabs;
+        _tabs.SelectedItem = selected is TabItem known && _tabs.Items.Contains(known) ? known : _tabs.Items[0];
     }
+
+    private void Subscribe()
+    {
+        TaskService.Changed += OnChanged;
+        LibraryService.CurrentChanged += OnLibrary;
+    }
+
+    private void Unsubscribe()
+    {
+        TaskService.Changed -= OnChanged;
+        LibraryService.CurrentChanged -= OnLibrary;
+    }
+
+    private void OnLibrary(object? sender, EventArgs e) => Ui.Post(Refresh);
 
     private void OnChanged(object? sender, EventArgs e) => Ui.Post(() => Local.Refresh());
 }

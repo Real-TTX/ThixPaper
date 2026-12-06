@@ -585,9 +585,12 @@ public static class LibraryService
         ListChanged?.Invoke(null, EventArgs.Empty);
     }
 
+    /// <summary>The password or key of a library kept on this computer (null: none) – MatPaper's key for the task client of the open library.</summary>
+    internal static string? SecretOf(Library library) => library.HasSecret ? TokenStore.Read(SecretAccount(library.Id), AppStore.ReadProtectedSecret(library.Id)) : null;
+
     private static IDocumentSource CreateSource(Library library)
     {
-        var secret = library.HasSecret ? TokenStore.Read(SecretAccount(library.Id), AppStore.ReadProtectedSecret(library.Id)) : null;
+        var secret = SecretOf(library);
         var settings = SettingsService.Get();
         return library.Kind == LibraryKind.MatPaper
             ? new MatPaperSource(library, secret)
