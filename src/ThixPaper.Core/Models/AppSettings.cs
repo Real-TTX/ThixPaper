@@ -15,6 +15,14 @@ public sealed record AppSettings
 
     public ThemeChoice Theme { get; init; } = ThemeChoice.System;
 
+    /// <summary>
+    /// "Anwendung ins Tray minimieren" (installer.json, Einstellungen › Allgemein): on, the icon in the tray (macOS: the menu bar, in the Dock
+    /// only while the window is open) and closing the window only hides it; off, no tray icon, closing the window ends ThixPaper and a start
+    /// in the background shows the window. On by default: in the tray ThixPaper keeps the library up to date and runs its import and export
+    /// tasks (a scanner's folder) after the window is closed.
+    /// </summary>
+    public bool MinimizeToTray { get; init; } = true;
+
     /// <summary>The library the window shows (null: the first one).</summary>
     public Guid? CurrentLibraryId { get; init; }
 

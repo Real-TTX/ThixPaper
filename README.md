@@ -48,7 +48,10 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
     owner, common area and storage location, **Nächste freie Nummer** for the archive number (hidden when MatPaper has archive numbers off), the rights of
     each document (read-only where MatPaper says so).
 - **ThixCloud** (MatCloud, app id `paper`): the libraries are the same on every computer (never passwords or API keys).
-- Setup, autostart, tray / menu bar, OTA updates (optionally fully automatic), policies for administrators.
+- Setup, autostart (off by default), tray / menu bar, OTA updates (optionally fully automatic), policies for administrators.
+- **Anwendung ins Tray minimieren** (Einstellungen › Allgemein, also asked when installing, on by default): on – closing the window keeps ThixPaper
+  running in the tray / menu bar (the library stays up to date, the tasks run); on the Mac it is in the Dock only while its window is open. Off – no
+  icon in the tray, closing ends ThixPaper, on the Mac an ordinary app in the Dock.
 
 | | |
 |---|---|

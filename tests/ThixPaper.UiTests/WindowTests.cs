@@ -24,6 +24,72 @@ public sealed class WindowTests : IDisposable
     public void Dispose() => _data.Dispose();
 
     [AvaloniaFact]
+    public async Task Anwendung_ins_Tray_minimieren_turned_off_takes_the_tray_icon_away_and_closing_ends_ThixPaper()
+    {
+        var icon = new Avalonia.Controls.TrayIcon();
+        Avalonia.Controls.TrayIcon.SetIcons(Avalonia.Application.Current!, [icon]);
+        var window = await TestData.WindowAsync();
+        var exits = 0;
+        window.ExitRequested += (_, _) => exits++;
+        try
+        {
+            // on by default (the library kept up to date, the tasks running): the icon is there, the X only hides
+            Assert.True(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.CloseToTrayOrExit();
+            await TestData.SettleAsync();
+            Assert.False(window.IsVisible);
+            Assert.Equal(0, exits);
+
+            // turned off in Einstellungen › Allgemein: no icon, the X ends ThixPaper instead of hiding into a tray that is not there
+            window.ShowFromTray();
+            window.ShowSettings();
+            await TestData.SettleAsync();
+            var page = window.SettingsPage;
+            Assert.True(page.TraySwitch.IsChecked);
+            Assert.Contains("Schließen beendet ThixPaper", page.TrayRow.Description);
+            page.TraySwitch.IsChecked = false;
+            await TestData.SettleAsync();
+            Assert.False(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.False(icon.IsVisible);
+            window.Close();
+            await TestData.SettleAsync();
+            Assert.Equal(1, exits);
+            Assert.True(window.IsVisible);
+
+            // on again: the icon comes back, the X hides
+            page.TraySwitch.IsChecked = true;
+            await TestData.SettleAsync();
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.Close();
+            await TestData.SettleAsync();
+            Assert.False(window.IsVisible);
+            Assert.Equal(1, exits);
+        }
+        finally
+        {
+            Avalonia.Controls.TrayIcon.SetIcons(Avalonia.Application.Current!, []);
+            icon.Dispose();
+        }
+    }
+
+    [Fact]
+    public void The_setup_assistant_asks_what_installer_json_offers_with_its_defaults()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var options = Setup.ThixPaperSetup.Options().ToDictionary(option => option.Key, option => option.IsOn);
+        Assert.Equal(new Dictionary<string, bool> { ["autostart"] = false, ["tray"] = true, ["shortcut"] = true, ["updates"] = true }, options);
+        Assert.Equal(new InstallChoices(true, false, true, MinimizeToTray: true), Setup.ThixPaperSetup.Choices(options));
+    }
+
+    [AvaloniaFact]
     public async Task The_first_start_without_a_library_says_what_to_do()
     {
         var window = await TestData.WindowAsync();

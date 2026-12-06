@@ -6,7 +6,8 @@
 #
 # Out: ThixPaper-macOS-<arch>.zip and ThixPaper-macOS-<arch>.dmg.
 #
-# Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window and a Dock icon and keeps a menu bar icon.
+# Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window and a menu bar icon; whether it shows in the Dock is not in
+# Info.plist: "Anwendung ins Tray minimieren" decides at run time (TrayBehavior – on: in the Dock only while the window is open).
 # Without an Apple Developer ID the app is signed ad hoc (needed on Apple Silicon); Gatekeeper then asks once
 # (right click > Öffnen, or System Settings > Privacy & Security). A library in a protected folder (Pictures, Desktop, Documents,
 # external and network volumes) asks for access once; "Festplattenvollzugriff" lets ThixPaper reach everything.

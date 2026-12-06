@@ -43,7 +43,8 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
     setup/autostart/updates (`PlatformTests`). No internet, no accounts.
   - `tests/ThixPaper.UiTests`: the UI rendered headless (`WindowTests`: first start, tiles/list and the toolbar, the menu's names, an inbox document
     taken over, errors at the field, catalog form, saved search into the menu, files from the file dialog, keys, a MatPaper library signed in through the browser, a MatPaper library read-only where
-    MatPaper decides, every snapshot picture in light and dark; `MatPaperPageTests`: a document of MatPaper's inbox with its suggestion, proposals and
+    MatPaper decides, every snapshot picture in light and dark, "Anwendung ins Tray minimieren" turned off and on again, the setup's options;
+    `MatPaperPageTests`: a document of MatPaper's inbox with its suggestion, proposals and
     ignored, no takeover while it reads, the catalog form of a MatPaper correspondent, public links, e-invoice facts + XML + next ASN, the bin and blocklist;
     `TitleBarTests`; `TaskPageTests`: the tasks listed and filtered, a new export task saved and run with its
     run in "Verlauf", wrong input at the field on its tab, "Exportieren …" of the document list; `MatPaperTaskPageTests`: the section "In MatPaper" – the four lists, run now, a rule saved, MatPaper's errors at their fields, a
@@ -67,7 +68,8 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
 - Icons: `cd tools && npm install && node logo.js && node render-icons.js` renders `branding/*.svg` with resvg (no browser) into `branding/png` and
   `src/ThixPaper/Assets` (accent `#268538`, the green MatPaper wears).
 - `THIXPAPER_DATA_DIR=<folder>` runs an own instance with its own data (and its own device id: a second "computer").
-- `scripts/package-macos.sh` builds `ThixPaper.app`, the update zip and the dmg.
+- `scripts/package-macos.sh` builds `ThixPaper.app`, the update zip and the dmg. Whether the app shows in the Dock is not in Info.plist:
+  "Anwendung ins Tray minimieren" decides at run time (`TrayBehavior`).
 
 ## Map
 
@@ -144,7 +146,13 @@ src/ThixPaper          the app (Avalonia): App (start, single instance, setup, t
                        connection form with "Im Browser verbinden" for OAuth); LibrariesPage + LibraryForm (In MatPaper öffnen); TrashPage + BlocklistPage (Gesperrte Inhalte); DeleteQuestions; SettingsPage; AboutPage),
                        Controls/ (DocumentSidebar, DocumentImages, NameBox, TagEditor, DateBox, PageFrame, EntryList, DataTable, ListToolbar, Pager,
                        ActionBar, FormFields with ShowErrors, MatPaperPickers: RefBox, TagChecks, CronBox, …), Dialogs/ (ChooseDialog, ConfirmDialog, FolderPicker, FilePicker,
-                       BrowseDialog – MatPaper's folder, share and mailbox pickers), Tray/, Setup/, SelfTest, Snapshot
+                       BrowseDialog – MatPaper's folder, share and mailbox pickers), Tray/, Setup/, SelfTest, Snapshot,
+                       TrayBehavior ("Anwendung ins Tray minimieren": AppSettings.MinimizeToTray, installer.json `minimizeToTray` – on by default,
+                       autostart off –, `--minimize-to-tray=yes|no`, the setup's option "tray", Einstellungen › Allgemein; on – the tray icon, the X
+                       hides the window, a start in the background stays hidden, macOS: in the Dock only while the window is open (NSApplication
+                       activation policy, objc) –; off – no tray icon, closing ends ThixPaper like "Beenden" (MainWindow.ExitRequested →
+                       App.ExitApplication), every start shows the window, an ordinary Dock app; ApplyTrayIcon on SettingsService.Changed – the
+                       TrayIcon object stays, notifications are MatNotification windows. The same option in every Thix app, ThixLauncher asks it)
 tests/                 ThixPaper.Tests, ThixPaper.UiTests
 docs/                  FORMAT.md (the library format), images/ (snapshots)
 ```
