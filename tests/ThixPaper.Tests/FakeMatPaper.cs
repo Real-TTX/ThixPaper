@@ -35,7 +35,19 @@ internal sealed partial class FakeMatPaper : HttpMessageHandler
 
     public Dictionary<long, (byte[] File, string Text)> Contents { get; } = [];
 
-    public List<string> Requests { get; } = [];
+    private readonly List<string> _requests = [];
+
+    /// <summary>Every request so far (a copy: the background poll of the library keeps asking while a test reads it).</summary>
+    public IReadOnlyList<string> Requests
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _requests];
+            }
+        }
+    }
 
     public bool IsDown { get; set; }
 
@@ -101,7 +113,7 @@ internal sealed partial class FakeMatPaper : HttpMessageHandler
         var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
         lock (_gate)
         {
-            Requests.Add($"{request.Method} {path}{request.RequestUri.Query}");
+            _requests.Add($"{request.Method} {path}{request.RequestUri.Query}");
         }
 
         if (path.StartsWith("/api/v1/device/", StringComparison.Ordinal) && request.Method == HttpMethod.Post)
