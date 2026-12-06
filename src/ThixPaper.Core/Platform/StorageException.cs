@@ -19,4 +19,10 @@ public enum StorageErrorKind
 public sealed class StorageException(StorageErrorKind kind, string message, Exception? inner = null) : Exception(message, inner)
 {
     public StorageErrorKind Kind { get; } = kind;
+
+    /// <summary>The field a server's refusal names (MatPaper's <c>{"errors": {"name": …}}</c>); null when none.</summary>
+    public string? Field { get; init; }
+
+    /// <summary>The HTTP status of a server's refusal (409: in use or not allowed in this state); 0 when there was no answer.</summary>
+    public int Status { get; init; }
 }

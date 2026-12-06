@@ -40,7 +40,7 @@ public sealed record LibraryCatalog
     };
 }
 
-/// <summary>One name in <c>catalog.json</c>.</summary>
+/// <summary>One name in <c>catalog.json</c>; the properties of MatPaper's names are only in memory (a MatPaper library), never in the file.</summary>
 public sealed record CatalogFileEntry
 {
     public string Name { get; init; } = "";
@@ -50,6 +50,29 @@ public sealed record CatalogFileEntry
     public string? Match { get; init; }
 
     public string? Notes { get; init; }
+
+    /// <summary>MatPaper: the id of the entry.</summary>
+    [JsonIgnore]
+    public long? RemoteId { get; init; }
+
+    [JsonIgnore]
+    public string? Email { get; init; }
+
+    [JsonIgnore]
+    public string? Phone { get; init; }
+
+    [JsonIgnore]
+    public string? Address { get; init; }
+
+    [JsonIgnore]
+    public bool IsCommon { get; init; }
+
+    [JsonIgnore]
+    public string? Owner { get; init; }
+
+    /// <summary>MatPaper: false for a project of somebody else.</summary>
+    [JsonIgnore]
+    public bool CanEdit { get; init; } = true;
 }
 
 /// <summary>Reads and writes the JSON files of a library (manifest, catalog, saved searches): indented and readable, written atomically.</summary>

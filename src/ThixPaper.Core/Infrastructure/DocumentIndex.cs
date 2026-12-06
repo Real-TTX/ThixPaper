@@ -14,12 +14,12 @@ namespace ThixPaper.Core.Infrastructure;
 internal sealed class DocumentIndex : IDisposable
 {
     /// <summary>Raised when the shape of the index changes: an older index is dropped and the library read again.</summary>
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
 
     private const string Columns =
         "Id, Path, RemoteId, Size, FileModified, SidecarModified, ContentType, PageCount, ContentHash, AddedDate, Token, Title, DocumentDate, Correspondent, " +
         "DocumentType, Project, Tags, Reviewed, OriginalFileName, ArchiveSerialNumber, InvoiceNumber, NetAmount, TaxAmount, GrossAmount, Currency, DueDate, " +
-        "IsEInvoice, HasText";
+        "IsEInvoice, HasText, Views, Remote";
 
     private readonly Lock _gate = new();
     private readonly SqliteConnection _connection;
@@ -242,6 +242,16 @@ internal sealed class DocumentIndex : IDisposable
         }
     }
 
+    /// <summary>The highest archive number a document has (0: none) – "Nächste freie Nummer" of a folder library.</summary>
+    public long MaxArchiveNumber()
+    {
+        lock (_gate)
+        {
+            using var command = Command("SELECT COALESCE(MAX(ArchiveSerialNumber), 0) FROM Document");
+            return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+    }
+
     public string GetText(long id)
     {
         lock (_gate)
@@ -279,10 +289,12 @@ internal sealed class DocumentIndex : IDisposable
             if (existing is null)
             {
                 using var insert = Command($"""
-                    INSERT INTO Document (Path, RemoteId, Size, FileModified, SidecarModified, ContentType, PageCount, ContentHash, AddedDate, HasText)
-                    VALUES ($path, $remote, $size, $modified, 0, $type, $pages, $hash, $added, 0);
+                    INSERT INTO Document (Path, RemoteId, Size, FileModified, SidecarModified, ContentType, PageCount, ContentHash, AddedDate, HasText, Views, Remote)
+                    VALUES ($path, $remote, $size, $modified, 0, $type, $pages, $hash, $added, 0, $views, $facts);
                     SELECT last_insert_rowid();
                     """, transaction);
+                insert.Parameters.AddWithValue("$views", (int)document.Views);
+                insert.Parameters.AddWithValue("$facts", Facts(document.Remote));
                 insert.Parameters.AddWithValue("$path", document.Path);
                 insert.Parameters.AddWithValue("$remote", document.RemoteId);
                 insert.Parameters.AddWithValue("$size", document.Size);
@@ -302,10 +314,12 @@ internal sealed class DocumentIndex : IDisposable
                     UPDATE Document SET RemoteId = $remote, Size = $size, FileModified = $modified, ContentType = $type,
                         PageCount = CASE WHEN $same THEN MAX(PageCount, $pages) ELSE $pages END,
                         ContentHash = CASE WHEN $hash <> '' THEN $hash WHEN $same THEN ContentHash ELSE '' END,
-                        HasText = CASE WHEN $same THEN HasText ELSE 0 END
+                        HasText = CASE WHEN $same THEN HasText ELSE 0 END, Views = $views, Remote = $facts
                     WHERE Id = $id
                     """, transaction);
                 update.Parameters.AddWithValue("$id", id);
+                update.Parameters.AddWithValue("$views", (int)document.Views);
+                update.Parameters.AddWithValue("$facts", Facts(document.Remote));
                 update.Parameters.AddWithValue("$remote", document.RemoteId);
                 update.Parameters.AddWithValue("$size", document.Size);
                 update.Parameters.AddWithValue("$modified", document.FileModified);
@@ -492,6 +506,25 @@ internal sealed class DocumentIndex : IDisposable
         }
     }
 
+    private static string Facts(RemoteFacts? facts) => facts is null ? "" : JsonSerializer.Serialize(facts);
+
+    private static RemoteFacts? Facts(SqliteDataReader reader, int column)
+    {
+        if (reader.GetString(column) is not { Length: > 0 } json)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<RemoteFacts>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static object Money(decimal? value) => value is { } amount ? Math.Round(amount, 2).ToString(CultureInfo.InvariantCulture) : DBNull.Value;
 
     private DocumentRecord? FindByPathLocked(string path, SqliteTransaction transaction)
@@ -508,19 +541,31 @@ internal sealed class DocumentIndex : IDisposable
         command.ExecuteNonQuery();
     }
 
+    /// <summary>In the document list: a folder library's every document, MatPaper's list (not the ignored ones, not a found file only its inbox shows).</summary>
+    private const string InList = "(d.Views = 0 OR (d.Views & 1) <> 0)";
+
     private static (string Where, bool UsesText) Where(DocumentQuery query)
     {
-        var parts = new List<string> { "1 = 1" };
+        // MatPaper's lists (Views): the document list, the inbox and the ignored ones of its browser; 0 – a folder library – follows Reviewed alone
+        var parts = new List<string>();
         switch (query.Scope)
         {
             case DocumentScope.Inbox:
-                parts.Add("d.Reviewed = 0");
+                parts.Add("d.Reviewed = 0 AND (d.Views = 0 OR (d.Views & 2) <> 0)");
+                break;
+            case DocumentScope.Ignored:
+                parts.Add("(d.Views & 4) <> 0");
                 break;
             case DocumentScope.Recent:
+                parts.Add(InList);
                 parts.Add("d.AddedDate >= $recent");
                 break;
             case DocumentScope.WithAmount:
+                parts.Add(InList);
                 parts.Add("d.GrossAmount IS NOT NULL");
+                break;
+            default:
+                parts.Add(InList);
                 break;
         }
 
@@ -678,6 +723,8 @@ internal sealed class DocumentIndex : IDisposable
         ContentHash = reader.GetString(8),
         AddedDate = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(9)),
         HasText = reader.GetInt32(27) != 0,
+        Views = (DocumentViews)reader.GetInt32(28),
+        Remote = Facts(reader, 29),
         Meta = new DocumentMeta
         {
             Token = Guid.TryParse(reader.GetString(10), out var token) ? token : null,
@@ -713,7 +760,13 @@ internal sealed class DocumentIndex : IDisposable
         using (var version = Command("PRAGMA user_version"))
         {
             var current = Convert.ToInt32(version.ExecuteScalar(), CultureInfo.InvariantCulture);
-            if (current != 0 && current != SchemaVersion)
+            if (current == 1)
+            {
+                // version 2 knows MatPaper's lists and facts: two columns more, the rest (and the texts read) stays
+                using var migrate = Command("ALTER TABLE Document ADD COLUMN Views INTEGER NOT NULL DEFAULT 0; ALTER TABLE Document ADD COLUMN Remote TEXT NOT NULL DEFAULT '';");
+                migrate.ExecuteNonQuery();
+            }
+            else if (current != 0 && current != SchemaVersion)
             {
                 using var drop = Command("DROP TABLE IF EXISTS DocumentTag; DROP TABLE IF EXISTS DocumentText; DROP TABLE IF EXISTS Document; DROP TABLE IF EXISTS IndexState;");
                 drop.ExecuteNonQuery();
@@ -751,7 +804,9 @@ internal sealed class DocumentIndex : IDisposable
                 Currency TEXT NOT NULL DEFAULT '',
                 DueDate TEXT NULL,
                 IsEInvoice INTEGER NOT NULL DEFAULT 0,
-                HasText INTEGER NOT NULL DEFAULT 0
+                HasText INTEGER NOT NULL DEFAULT 0,
+                Views INTEGER NOT NULL DEFAULT 0,
+                Remote TEXT NOT NULL DEFAULT ''
             );
             CREATE INDEX IF NOT EXISTS IX_Document_RemoteId ON Document (RemoteId);
             CREATE INDEX IF NOT EXISTS IX_Document_ContentHash ON Document (ContentHash);

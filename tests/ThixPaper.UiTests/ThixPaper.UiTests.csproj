@@ -26,8 +26,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- the fake MatPaper of the core tests -->
-    <Compile Include="..\ThixPaper.Tests\FakeMatPaper.cs" Link="FakeMatPaper.cs" />
+    <!-- the fake MatPaper of the core tests (every part of the partial class) -->
+    <Compile Include="..\ThixPaper.Tests\FakeMatPaper*.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -213,6 +213,12 @@ public static class ImportService
                     added.Add(await session.OneByOneAsync(() => session.Source.AddFileAsync(session.Index, file, meta, hash, cancellationToken), cancellationToken));
                     taken.Add(file);
                 }
+                catch (Sources.ContentRefusedException refused)
+                {
+                    // MatPaper decides itself: its blocklist ("gesperrt") or a file it has already
+                    (refused.IsBlocked ? blocked : duplicates).Add(file);
+                    taken.Add(file);
+                }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BusinessException or Platform.StorageException)
                 {
                     failed.Add($"{Path.GetFileName(file)}: {ex.Message}");

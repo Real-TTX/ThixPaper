@@ -92,6 +92,21 @@ public sealed record DocumentRecord
     /// <summary>The recognised text is in the index (else it is read in the background).</summary>
     public bool HasText { get; init; }
 
+    /// <summary>MatPaper: the lists of its browser the document is in (<see cref="DocumentViews.None"/>: as <see cref="DocumentMeta.Reviewed"/> says).</summary>
+    public DocumentViews Views { get; init; }
+
+    /// <summary>MatPaper: what it tells beyond the metadata (processing, storage location, owner, rights, e-invoice facts); null in a folder library.</summary>
+    public RemoteFacts? Remote { get; init; }
+
+    /// <summary>Waved away in MatPaper's inbox: never shown as filed.</summary>
+    public bool IsIgnored => Views.HasFlag(DocumentViews.Ignored);
+
+    /// <summary>The person may change it (always in a folder library; MatPaper's <c>canEdit</c>).</summary>
+    public bool CanEdit => Remote?.CanEdit != false;
+
+    /// <summary>The person may delete, block, restore and share it (always in a folder library; MatPaper's <c>isOwner</c>: owner or administrator).</summary>
+    public bool IsOwner => Remote?.IsOwner != false;
+
     /// <summary>The date that counts: the document's date, else the day it was added.</summary>
     public DateOnly EffectiveDate => Meta.Date ?? DateOnly.FromDateTime(AddedDate.LocalDateTime);
 
@@ -131,6 +146,24 @@ public sealed record CatalogEntry
 
     /// <summary>The number of documents with it (from the index).</summary>
     public int DocumentCount { get; init; }
+
+    /// <summary>MatPaper: a correspondent's e-mail address.</summary>
+    public string Email { get; init; } = "";
+
+    /// <summary>MatPaper: a correspondent's phone number.</summary>
+    public string Phone { get; init; } = "";
+
+    /// <summary>MatPaper: a correspondent's postal address.</summary>
+    public string Address { get; init; } = "";
+
+    /// <summary>MatPaper: a project of the common area (everybody sees it).</summary>
+    public bool IsCommon { get; init; }
+
+    /// <summary>MatPaper: whose project it is (the display name).</summary>
+    public string? Owner { get; init; }
+
+    /// <summary>The person may rename and delete it (MatPaper: a project only its owner or an administrator).</summary>
+    public bool CanEdit { get; init; } = true;
 }
 
 /// <summary>Which documents a view shows.</summary>
@@ -146,6 +179,9 @@ public enum DocumentScope
 
     /// <summary>With an invoice amount.</summary>
     WithAmount = 3,
+
+    /// <summary>Waved away in MatPaper's inbox ("Ignoriert").</summary>
+    Ignored = 4,
 }
 
 public enum DocumentSort

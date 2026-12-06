@@ -110,4 +110,90 @@ internal interface IDocumentSource : IDisposable
     Task SaveSearchAsync(SavedSearch search, CancellationToken cancellationToken);
 
     Task DeleteSearchAsync(Guid id, CancellationToken cancellationToken);
+
+    // ---- What a library server does itself (MatPaper; a folder library keeps the defaults) -----------------------------------------------------------
+
+    /// <summary>
+    /// The library fills and proposes the metadata of its inbox itself (MatPaper's <c>inbox</c>): ThixPaper makes no suggestions of its own there, and
+    /// documents can be ignored, analysed again, started and filed into a storage location.
+    /// </summary>
+    bool HasLibraryInbox => false;
+
+    /// <summary>Whether the trash can be emptied for good (MatPaper's bin cannot).</summary>
+    bool CanEmptyTrash => HasTrash;
+
+    /// <summary>Whether the blocked contents can be listed and released here (MatPaper: an administrator).</summary>
+    bool CanManageBlocklist => CanBlock;
+
+    /// <summary>Whether documents get public links (MatPaper's <c>share</c>).</summary>
+    bool CanShare => false;
+
+    /// <summary>Whether documents have archive numbers (MatPaper: <c>archiveNumbers.enabled</c>).</summary>
+    bool HasArchiveNumbers => true;
+
+    /// <summary>The catalog lists exactly the library's own names (MatPaper with <c>names</c>), not every name a document uses as well.</summary>
+    bool CatalogIsComplete => false;
+
+    /// <summary>The library keeps the names of its documents itself (MatPaper: documents point at the entry), so a rename or delete changes no document here.</summary>
+    bool CatalogKeepsDocuments => false;
+
+    /// <summary>Whether a kind of names may be changed (MatPaper: document types are the administrators').</summary>
+    bool CanEditCatalogKind(CatalogKind kind) => CanEditCatalog;
+
+    /// <summary>Correspondents have e-mail, phone and address; projects belong to somebody and can be common (MatPaper's names).</summary>
+    bool CatalogHasContacts => false;
+
+    /// <summary>A project a document names must exist already (MatPaper never makes one through a document).</summary>
+    bool ProjectsMustExist => false;
+
+    /// <summary>Saves the metadata and – taking a document over – files it into <paramref name="storageLocationId"/> (MatPaper's storage locations).</summary>
+    Task<DocumentRecord> SaveMetaAsync(DocumentIndex index, DocumentRecord document, DocumentMeta meta, FilingMode filing, long? storageLocationId,
+        CancellationToken cancellationToken) => SaveMetaAsync(index, document, meta, filing, cancellationToken);
+
+    Task<IReadOnlyList<StorageLocation>> ListStorageLocationsAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StorageLocation>>([]);
+
+    /// <summary>Waves a document of the inbox away (<paramref name="ignored"/>) or brings it back into the inbox.</summary>
+    Task<DocumentRecord> SetIgnoredAsync(DocumentIndex index, DocumentRecord document, bool ignored, CancellationToken cancellationToken) =>
+        throw new BusinessException("Diese Bibliothek kennt keine ignorierten Dokumente.");
+
+    /// <summary>Analyses a document again (the empty fields, all with <paramref name="overwrite"/>).</summary>
+    Task<DocumentRecord> AnalyzeAsync(DocumentIndex index, DocumentRecord document, bool overwrite, CancellationToken cancellationToken) =>
+        throw new BusinessException("Diese Bibliothek analysiert Dokumente nicht selbst.");
+
+    /// <summary>Starts the text recognition of a found file nobody started yet.</summary>
+    Task<DocumentRecord> StartRecognitionAsync(DocumentIndex index, DocumentRecord document, CancellationToken cancellationToken) =>
+        throw new BusinessException("Diese Bibliothek liest Texte nicht selbst.");
+
+    Task<InboxProposals> GetProposalsAsync(DocumentRecord document, CancellationToken cancellationToken) => Task.FromResult(InboxProposals.None);
+
+    /// <summary>Saves a new (<paramref name="originalName"/> null) or changed name of the catalog in the library itself (<see cref="CatalogKeepsDocuments"/>).</summary>
+    Task SaveCatalogEntryAsync(DocumentIndex index, CatalogKind kind, string? originalName, CatalogFileEntry entry, CancellationToken cancellationToken) =>
+        throw new BusinessException("Diese Bibliothek speichert ihre Namen in catalog.json.");
+
+    Task DeleteCatalogEntryAsync(DocumentIndex index, CatalogKind kind, string name, CancellationToken cancellationToken) =>
+        throw new BusinessException("Diese Bibliothek speichert ihre Namen in catalog.json.");
+
+    Task<IReadOnlyList<ShareLink>> ListShareLinksAsync(DocumentRecord document, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ShareLink>>([]);
+
+    Task<ShareLink> CreateShareLinkAsync(DocumentRecord document, DateTimeOffset? expires, CancellationToken cancellationToken) =>
+        throw new BusinessException("Diese Bibliothek kennt keine öffentlichen Links.");
+
+    Task DeleteShareLinkAsync(string linkId, CancellationToken cancellationToken) => throw new BusinessException("Diese Bibliothek kennt keine öffentlichen Links.");
+
+    /// <summary>The next free archive number (a folder library: one behind the highest its documents have).</summary>
+    Task<ArchiveNumber> NextArchiveNumberAsync(DocumentIndex index, CancellationToken cancellationToken)
+    {
+        var next = index.MaxArchiveNumber() + 1;
+        return Task.FromResult(new ArchiveNumber(next, next.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>Saves the original XML of an imported e-invoice (<see cref="RemoteFacts.HasXml"/>) into a file.</summary>
+    Task SaveEInvoiceXmlAsync(DocumentRecord document, string targetPath, CancellationToken cancellationToken) =>
+        throw new BusinessException("Zu diesem Dokument gibt es keine E-Rechnung als XML.");
+}
+
+/// <summary>The library refused a file it would have added: its content is blocked there, or it has it already (MatPaper decides that itself).</summary>
+internal sealed class ContentRefusedException(string message, bool isBlocked) : Exception(message)
+{
+    public bool IsBlocked { get; } = isBlocked;
 }

@@ -9,12 +9,12 @@ namespace ThixPaper.Tests;
 
 /// <summary>
 /// MatPaper's API for apps (<c>/api/v1</c>, docs/API.md of MatPaper) in memory: <c>me</c>, the paged list with <c>changedSince</c>, one document, its text and
-/// file, PATCH of tags and amounts, the upload into the inbox (with MatPaper's duplicate answer) and the four lists of names. A key is <c>mp_test</c> (writes)
+/// file, PATCH of tags and amounts (and, in FakeMatPaper.Documents.cs, everything else of the document API). A key is <c>mp_test</c> (writes)
 /// or <c>mp_read</c> (reads only); anything else is 401. <see cref="IsDown"/> answers nothing. The sign-in of a device (<c>device/start</c>, <c>device/poll</c>): the
 /// first poll waits (428), the next one gives <see cref="WriteKey"/> once – or 400 when <see cref="DeviceAnswer"/> is false; an older MatPaper
 /// (<see cref="HasDeviceSignIn"/> false) does not know the routes.
 /// </summary>
-internal sealed class FakeMatPaper : HttpMessageHandler
+internal sealed partial class FakeMatPaper : HttpMessageHandler
 {
     public const string Server = "https://paper.example.com";
     public const string WriteKey = "mp_test";
@@ -83,6 +83,7 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                 ["contentHash"] = Core.Files.ContentHash.Of(file),
                 ["invoice"] = gross is null ? null : new JsonObject { ["gross"] = gross, ["currency"] = "EUR", ["fromEInvoice"] = false },
             };
+            Extend(document);
             Documents.Add(document);
             Contents[id] = (file, text);
             return document;
@@ -150,60 +151,13 @@ internal sealed class FakeMatPaper : HttpMessageHandler
         var route = string.Join('/', segments.Skip(2));
         if (route == "me" && request.Method == HttpMethod.Get)
         {
-            return Ok(new JsonObject { ["id"] = 2, ["username"] = "anna", ["displayName"] = "Anna", ["role"] = "User", ["canWrite"] = key == WriteKey, ["keyName"] = "ThixPaper", ["features"] = new JsonArray([.. Features.Select(feature => (JsonNode)feature)]) });
+            return Ok(Me(key));
         }
 
-        if (route == "documents" && request.Method == HttpMethod.Get)
+        // the lists, the upload, the inbox, the bin, the blocklist, the names, the links (FakeMatPaper.Documents.cs)
+        if (await RouteDocumentsAsync(request, key, route, segments, query, cancellationToken) is { } answered)
         {
-            lock (_gate)
-            {
-                IEnumerable<JsonObject> items = Documents;
-                if (query["changedSince"] is { } since)
-                {
-                    var moment = DateTimeOffset.Parse(since, CultureInfo.InvariantCulture);
-                    items = items.Where(document => DateTimeOffset.Parse((string)document["modified"]!, CultureInfo.InvariantCulture) > moment);
-                }
-
-                var list = items.ToList();
-                var page = int.Parse(query["page"] ?? "1", CultureInfo.InvariantCulture);
-                var size = int.Parse(query["pageSize"] ?? "50", CultureInfo.InvariantCulture);
-                return Ok(new JsonObject
-                {
-                    ["items"] = new JsonArray([.. list.Skip((page - 1) * size).Take(size).Select(document => document.DeepClone())]),
-                    ["total"] = list.Count,
-                    ["page"] = page,
-                    ["pageSize"] = size,
-                });
-            }
-        }
-
-        if (route == "documents" && request.Method == HttpMethod.Post)
-        {
-            if (key != WriteKey)
-            {
-                return Refuse(HttpStatusCode.Forbidden, "key", "This key may only read.");
-            }
-
-            var form = await request.Content!.ReadAsMultipartAsync(cancellationToken);
-            var file = form.First(part => part.Name == "file");
-            var bytes = file.Bytes;
-            lock (_gate)
-            {
-                var hash = Core.Files.ContentHash.Of(bytes);
-                if (Documents.FirstOrDefault(document => (string?)document["contentHash"] == hash) is { } twin)
-                {
-                    return Ok(new JsonObject { ["documents"] = new JsonArray(new JsonObject { ["name"] = file.FileName, ["status"] = "duplicate", ["id"] = (long)twin["id"]! }), ["failed"] = new JsonArray() });
-                }
-            }
-
-            var tags = form.Where(part => part.Name == "tag").Select(part => Encoding.UTF8.GetString(part.Bytes)).ToArray();
-            var correspondent = form.FirstOrDefault(part => part.Name == "correspondent") is { } named ? Encoding.UTF8.GetString(named.Bytes) : null;
-            var added = Add(Path.GetFileNameWithoutExtension(file.FileName), file.FileName, correspondent, null, tags, "pending", null, bytes, "hochgeladen",
-                DateTime.UtcNow);
-            return new HttpResponseMessage(HttpStatusCode.Created)
-            {
-                Content = new StringContent(new JsonObject { ["documents"] = new JsonArray(new JsonObject { ["name"] = file.FileName, ["status"] = "created", ["id"] = (long)added["id"]! }), ["failed"] = new JsonArray() }.ToJsonString(), Encoding.UTF8, "application/json"),
-            };
+            return answered;
         }
 
         if (segments.Length >= 4 && segments[2] == "documents" && long.TryParse(segments[3], out var id))
@@ -236,21 +190,6 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Core.Documents.DocumentReader.EncodePng(page)) };
             }
 
-            if (rest == "" && request.Method == HttpMethod.Delete && Features.Contains("delete"))
-            {
-                if (key != WriteKey)
-                {
-                    return Refuse(HttpStatusCode.Forbidden, "key", "This key may only read.");
-                }
-
-                lock (_gate)
-                {
-                    Documents.Remove(document);
-                }
-
-                return new HttpResponseMessage(HttpStatusCode.NoContent);
-            }
-
             if (rest == "file")
             {
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Contents[id].File) };
@@ -266,6 +205,11 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                 var change = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!.AsObject();
                 lock (_gate)
                 {
+                    if (RefuseChange(document, change) is { } refusal)
+                    {
+                        return refusal;
+                    }
+
                     // as MatPaper: the money of an e-invoice comes from its data, an unknown tag only with createNames
                     if (document["invoice"]?["fromEInvoice"]?.GetValue<bool>() == true &&
                         (change["clearAmounts"]?.GetValue<bool>() == true || new[] { "gross", "net", "tax", "currency", "dueDate", "invoiceNumber" }.Any(field => change[field] is not null)))
@@ -338,22 +282,11 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                         }
                     }
 
+                    ApplyChange(document, change);
                     document["modified"] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
                     return Ok(document.DeepClone());
                 }
             }
-        }
-
-        if (route is "correspondents" or "document-types" or "tags" or "projects")
-        {
-            var names = route switch
-            {
-                "correspondents" => new[] { "Stadtwerke", "Telefonica Nord" },
-                "document-types" => ["Rechnung", "Vertrag"],
-                "tags" => ["Finanzamt", "Privat"],
-                _ => [],
-            };
-            return Ok(new JsonArray([.. names.Select((name, index) => (JsonNode)new JsonObject { ["id"] = index + 1, ["name"] = name, ["color"] = route == "tags" ? "#c0392b" : null })]));
         }
 
         return Refuse(HttpStatusCode.NotFound, "route", $"No route {route}.");
