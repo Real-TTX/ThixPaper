@@ -452,6 +452,21 @@ public static class LibraryService
 
     // ---- MatPaper --------------------------------------------------------------------------------------------------
 
+    /// <summary>The web app of a MatPaper library (its start page) to open in the browser; null for a folder or a share.</summary>
+    public static string? WebUrl(Library library) => library.Kind == LibraryKind.MatPaper ? WebUrl(library.ServerUrl) : null;
+
+    /// <summary>The address of MatPaper as typed, ending in a slash; null when it is no http(s) address.</summary>
+    public static string? WebUrl(string? serverUrl)
+    {
+        var url = (serverUrl ?? "").Trim().TrimEnd('/');
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.Host.Length > 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0
+            ? url + "/"
+            : null;
+    }
+
+    /// <summary>A page of the open MatPaper library (<c>Inbox</c>, <c>Documents/Edit?id=7</c>); null when the open library is not in MatPaper.</summary>
+    internal static string? WebPage(string relative) => Current is { } library && WebUrl(library) is { } root ? root + relative : null;
+
     private const string SignInFirst = "Melde diesen Computer bei MatPaper an: „Im Browser anmelden“.";
 
     /// <summary>

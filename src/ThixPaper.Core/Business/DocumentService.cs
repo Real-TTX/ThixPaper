@@ -55,6 +55,10 @@ public static class DocumentService
 
     public static DocumentRecord? Find(long id) => LibraryService.Session?.Index.Find(id);
 
+    /// <summary>The page of a document in MatPaper's web app (to open in the browser); null outside a MatPaper library.</summary>
+    public static string? WebUrl(DocumentRecord document) =>
+        document.RemoteId.Length > 0 ? LibraryService.WebPage("Documents/Edit?id=" + Uri.EscapeDataString(document.RemoteId)) : null;
+
     public static IReadOnlyList<DocumentRecord> FindMany(IEnumerable<long> ids) => LibraryService.Session?.Index.FindMany(ids) ?? [];
 
     /// <summary>Whether title, date, correspondent, type and project can be changed in the open library (not in MatPaper).</summary>
@@ -65,6 +69,9 @@ public static class DocumentService
 
     /// <summary>Whether documents can be deleted from here (a folder library into its trash; a MatPaper that deletes through its API).</summary>
     public static bool CanDelete => LibraryService.Session?.Source.CanDelete == true;
+
+    /// <summary>Whether documents can be deleted and blocked here ("Löschen und sperren").</summary>
+    public static bool CanBlock => LibraryService.Session?.Source.CanBlock == true;
 
     /// <summary>The recognised text of a document (empty while it is read).</summary>
     public static string GetText(long id) => LibraryService.Session?.Index.GetText(id) ?? "";
@@ -197,6 +204,44 @@ public static class DocumentService
             return true;
         }, cancellationToken);
         LibraryService.RaiseChanged();
+    }
+
+    /// <summary>
+    /// Deletes documents and blocks their contents ("Löschen und sperren", like MatPaper): the same files never come in again – not by adding, a watched folder or a
+    /// scanner – until the content is released. A folder library keeps them in its trash.
+    /// </summary>
+    public static async Task BlockAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default)
+    {
+        var session = LibraryService.RequireSession();
+        session.EnsureWritable();
+        AccessPolicy.EnsureDeleteAllowed();
+        if (!session.Source.CanBlock)
+        {
+            throw new BusinessException("Diese Bibliothek kann Dokumente nicht sperren (MatPaper braucht dafür ein Update).");
+        }
+
+        var documents = session.Index.FindMany(ids);
+        await session.OneByOneAsync(async () =>
+        {
+            await session.Source.BlockAsync(session.Index, documents, cancellationToken);
+            return true;
+        }, cancellationToken);
+        LibraryService.RaiseChanged();
+    }
+
+    /// <summary>The blocked contents of the open library (MatPaper shows them only to an administrator).</summary>
+    public static async Task<IReadOnlyList<BlockedEntry>> ListBlockedAsync(CancellationToken cancellationToken = default)
+    {
+        var session = LibraryService.Session;
+        return session is null || !session.Source.CanBlock ? [] : await session.Source.ListBlockedAsync(cancellationToken);
+    }
+
+    /// <summary>Releases blocked contents: the files may come in again.</summary>
+    public static async Task ReleaseBlockedAsync(IReadOnlyList<BlockedEntry> entries, CancellationToken cancellationToken = default)
+    {
+        var session = LibraryService.RequireSession();
+        session.EnsureWritable();
+        await session.Source.ReleaseBlockedAsync(entries, cancellationToken);
     }
 
     public static async Task<IReadOnlyList<TrashEntry>> ListTrashAsync(CancellationToken cancellationToken = default)

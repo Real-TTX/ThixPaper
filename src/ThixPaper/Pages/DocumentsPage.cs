@@ -52,6 +52,7 @@ public sealed class DocumentsPage : UserControl
     private readonly Button _openFile = Ui.Button("external", "Mit Programm öffnen");
     private readonly Button _reveal = Ui.Button("folder-open", "Im Ordner zeigen");
     private readonly Button _trash = Ui.Button("trash", "Papierkorb", "MatButton.Danger");
+    private readonly Button _block = Ui.Button("x-circle", "Löschen und sperren", "MatButton.Danger");
     private readonly Button _add = Ui.Button("upload", "Hinzufügen", "MatButton.Primary");
     private readonly Controls.Spinner _working = new() { Width = 16, Height = 16, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
     private DocumentQuery _query = new();
@@ -144,6 +145,7 @@ public sealed class DocumentsPage : UserControl
         _openFile.Click += async (_, _) => await OpenFileAsync(reveal: false);
         _reveal.Click += async (_, _) => await OpenFileAsync(reveal: true);
         _trash.Click += async (_, _) => await TrashAsync();
+        _block.Click += async (_, _) => await BlockAsync();
         _add.Click += async (_, _) => await AddFilesAsync(await FilePicker.PickDocumentsAsync(this, "Dokumente hinzufügen"));
         _saveSearch.Click += (_, _) => Ui.MainOf(this)?.ShowSearchForm(_searchId, _searchId is null ? new SavedSearch { Scope = _query.Scope, Filter = CurrentFilter() } : null);
         ActionBar.SetSeparated(_trash, true);
@@ -151,7 +153,7 @@ public sealed class DocumentsPage : UserControl
         _frame.AddHeaderButton(_add);
         _frame.SetToolbar(_toolbar);
         _frame.Body = card;
-        _frame.SetFooter(new ActionBar { Children = { _open, _review, _addTag, _openFile, _reveal, _trash } }, _pager);
+        _frame.SetFooter(new ActionBar { Children = { _open, _review, _addTag, _openFile, _reveal, _trash, _block } }, _pager);
         Content = _frame;
 
         DragDrop.SetAllowDrop(this, true);
@@ -178,6 +180,8 @@ public sealed class DocumentsPage : UserControl
     internal Button ReviewButton => _review;
 
     internal Button TrashButton => _trash;
+
+    internal Button BlockButton => _block;
 
     internal Pager Pager => _pager;
 
@@ -394,6 +398,9 @@ public sealed class DocumentsPage : UserControl
         _reveal.IsEnabled = chosen.Count == 1;
         _trash.IsVisible = DocumentService.CanDelete;
         _trash.IsEnabled = canWrite && chosen.Count > 0 && !AccessPolicy.IsDeleteDisabled;
+        _trash.Content = new IconLabel { Icon = "trash", Text = DocumentService.HasTrash ? "Papierkorb" : "Löschen" };
+        _block.IsVisible = DocumentService.CanBlock;
+        _block.IsEnabled = _trash.IsEnabled;
         _add.IsEnabled = canWrite;
     }
 
@@ -458,8 +465,7 @@ public sealed class DocumentsPage : UserControl
         }
 
         var what = chosen.Count == 1 ? $"„{chosen[0].DisplayTitle}“" : $"{chosen.Count} Dokumente";
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"{what} in den Papierkorb legen?",
-                "Die Dateien kommen mit ihren Angaben in den Papierkorb der Bibliothek – auf allen Computern. Bis er geleert wird, lassen sie sich wiederherstellen.", "In den Papierkorb", isDestructive: true))
+        if (!await DeleteQuestions.AskTrashAsync(this, what, chosen.Count > 1))
         {
             return;
         }
@@ -467,7 +473,28 @@ public sealed class DocumentsPage : UserControl
         await RunAsync(async () =>
         {
             await DocumentService.TrashAsync([.. chosen.Select(document => document.Id)]);
-            return $"{what} im Papierkorb.";
+            return DocumentService.HasTrash ? $"{what} im Papierkorb." : $"{what} gelöscht.";
+        });
+    }
+
+    private async Task BlockAsync()
+    {
+        var chosen = Chosen;
+        if (chosen.Count == 0)
+        {
+            return;
+        }
+
+        var what = chosen.Count == 1 ? $"„{chosen[0].DisplayTitle}“" : $"{chosen.Count} Dokumente";
+        if (!await DeleteQuestions.AskBlockAsync(this, what))
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await DocumentService.BlockAsync([.. chosen.Select(document => document.Id)]);
+            return $"{what} gelöscht und gesperrt.";
         });
     }
 

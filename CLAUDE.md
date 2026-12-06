@@ -7,7 +7,8 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 A **document management** for **Windows and macOS** (desktop app with a window and a tray / menu bar icon) – the desktop sibling of MatPaper
 (`../MatPaper`). A **library** is a folder of plain files in human-readable folders, filed by a template (`{Correspondent}/{Year}/{DocumentType}/{Date}
 {Title}{Ext}`), with **MatPaper's metadata file** beside each document (`<file>.matpaper.json`: title, date, correspondent, type, project, tags, inbox,
-ASN, amounts) and `.thixpaper/` (manifest, catalog, saved searches, per-device journals, shared cache of thumbnails and recognised text, trash) –
+ASN, amounts) and `.thixpaper/` (manifest, catalog, saved searches, per-device journals, shared cache of thumbnails and recognised text, trash, the blocked
+contents `blocklist.json`) –
 [docs/FORMAT.md](docs/FORMAT.md). A library lives in a **folder** here, on an **SMB share** (several computers open the same NAS library at once) or
 in **MatPaper** (its `/api/v1`; the computer signs in **in the browser** – `device/start` gives a code, the person allows it on MatPaper's page
 `/Account/Apps/Link`, `device/poll` gives the computer its own key `mp_…`, listed in MatPaper under Konto → Verbundene Apps). New documents wait in `Eingang/` (the inbox) until someone takes them over.
@@ -78,9 +79,10 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
   Infrastructure/      AppStore (thixpaper.db: libraries, sync state), DocumentIndex (index.db per library: documents, tags, FTS5 text – a cache),
                        AppPaths, AppInfo, SettingsStore, TokenStore (DPAPI / Keychain), CloudClient, Log, ProblemReports
   Platform/            NetworkShares (SMB connect on Windows, mount on macOS), StorageException, FileSystemActions, Windows/, Mac/
-  Business/            LibraryService (CRUD, open, scan, watch loop: journals every WatchIntervalSeconds, full scan every 15 min, MatPaper check),
+  Business/            LibraryService (CRUD, open, scan, WebUrl/WebPage – MatPaper's web pages –, watch loop: journals every WatchIntervalSeconds, full scan every 15 min, MatPaper check),
                        LibrarySession (the open library, its catalog and searches, OneByOneAsync), DocumentService (query, totals, save with
-                       validation – two of net/tax/gross give the third –, review, tags, trash), CatalogService (names: catalog.json ∪ names in use;
+                       validation – two of net/tax/gross give the third –, review, tags, trash, BlockAsync/ListBlockedAsync/ReleaseBlockedAsync – "Löschen und
+                       sperren": FolderSource keeps the hashes in blocklist.json, ImportService and the inbox folder leave a blocked content out –, WebUrl of a document), CatalogService (names: catalog.json ∪ names in use;
                        a rename or delete goes into every document), SearchService, ImportService (files and folders into the inbox, duplicates by
                        hash, watched folders → "Importiert"), TextService (background reader: library cache, MatPaper's text or here; suggestions into
                        an untouched inbox document of Eingang/), PreviewService (thumbnails in the cache, pages), SampleDocuments, SettingsService,
@@ -89,7 +91,7 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
 src/ThixPaper          the app (Avalonia): App (start, single instance, setup, tray, watched folders), MainWindow (title bar with the library chooser,
                        DocumentSidebar, page host with history), Pages/ (DocumentsPage: tiles or list, toolbar, actions, drop of files, drag onto a
                        tag; DocumentPage: pages + form in tabs, suggestions, Übernehmen; CatalogPage + CatalogForm for all four kinds; SearchesPage +
-                       SearchForm; ImportPage (drop field, watched folders); LibrariesPage + LibraryForm; TrashPage; SettingsPage; AboutPage),
+                       SearchForm; ImportPage (drop field, watched folders); LibrariesPage + LibraryForm (In MatPaper öffnen); TrashPage + BlocklistPage (Gesperrte Inhalte); DeleteQuestions; SettingsPage; AboutPage),
                        Controls/ (DocumentSidebar, DocumentImages, NameBox, TagEditor, DateBox, PageFrame, EntryList, DataTable, ListToolbar, Pager,
                        ActionBar, FormFields, …), Dialogs/ (ChooseDialog, ConfirmDialog, FolderPicker, FilePicker), Tray/, Setup/, SelfTest, Snapshot
 tests/                 ThixPaper.Tests, ThixPaper.UiTests

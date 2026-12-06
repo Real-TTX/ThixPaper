@@ -82,6 +82,22 @@ public static class LibraryFiles
         WriteJson(LibraryLayout.CatalogFile(root), catalog);
     }
 
+    /// <summary>The blocked contents of the library (a missing or broken file: none).</summary>
+    public static List<BlockedEntry> ReadBlocklist(string root) => ReadJson<BlocklistFile>(LibraryLayout.BlocklistFile(root))?.Blocked ?? [];
+
+    public static void WriteBlocklist(string root, IEnumerable<BlockedEntry> entries)
+    {
+        Directory.CreateDirectory(LibraryLayout.DataDirectory(root));
+        WriteJson(LibraryLayout.BlocklistFile(root), new BlocklistFile { Blocked = [.. entries.OrderBy(entry => entry.BlockedDate)] });
+    }
+
+    private sealed record BlocklistFile
+    {
+        public int Version { get; init; } = 1;
+
+        public List<BlockedEntry> Blocked { get; init; } = [];
+    }
+
     /// <summary>Every saved search of the library (a broken file is left out).</summary>
     public static IReadOnlyList<SavedSearch> ReadSearches(string root)
     {

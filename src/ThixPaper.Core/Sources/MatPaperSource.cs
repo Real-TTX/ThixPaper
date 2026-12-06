@@ -167,10 +167,13 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
             throw new BusinessException("Titel, Datum, Korrespondent, Typ, Projekt und Eingang werden in dieser MatPaper-Version in MatPaper selbst geändert.");
         }
 
-        System.Text.Json.Nodes.JsonObject? filingFields = null;
-        if (filingChanged)
+        var add = meta.Tags.Except(before.Tags, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var remove = before.Tags.Except(meta.Tags, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        // new names (a new tag too) are made in MatPaper; without createNames it refuses a tag it doesn't know
+        System.Text.Json.Nodes.JsonObject? filingFields = filingChanged || add.Count > 0 ? new System.Text.Json.Nodes.JsonObject { ["createNames"] = true } : null;
+        if (filingChanged && filingFields is not null)
         {
-            filingFields = new System.Text.Json.Nodes.JsonObject { ["createNames"] = true };
             if (before.Title != meta.Title)
             {
                 filingFields["title"] = meta.Title.Length > 0 ? meta.Title : document.FileName;
@@ -207,17 +210,18 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
             }
         }
 
-        var add = meta.Tags.Except(before.Tags, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var remove = before.Tags.Except(meta.Tags, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var amountsCleared = before.HasAmount && !meta.HasAmount && meta.TaxAmount is null;
+        // only what changed: MatPaper refuses every amount, currency, due date and invoice number of an e-invoice (they come from its data)
+        var moneyChanged = !before.IsEInvoice && (before.GrossAmount != meta.GrossAmount || before.NetAmount != meta.NetAmount || before.TaxAmount != meta.TaxAmount ||
+                                                  before.Currency != meta.Currency || before.DueDate != meta.DueDate);
+        var amountsCleared = moneyChanged && before.HasAmount && !meta.HasAmount && meta.TaxAmount is null;
         var change = new MatPaperChange
         {
-            Gross = meta.GrossAmount,
-            Net = meta.NetAmount,
-            Tax = meta.GrossAmount is not null && meta.NetAmount is not null ? null : meta.TaxAmount,
-            Currency = meta.HasAmount ? meta.Currency ?? "EUR" : null,
-            DueDate = meta.DueDate,
-            InvoiceNumber = meta.InvoiceNumber != before.InvoiceNumber ? meta.InvoiceNumber ?? "" : null,
+            Gross = moneyChanged && !amountsCleared ? meta.GrossAmount : null,
+            Net = moneyChanged && !amountsCleared ? meta.NetAmount : null,
+            Tax = moneyChanged && !amountsCleared && !(meta.GrossAmount is not null && meta.NetAmount is not null) ? meta.TaxAmount : null,
+            Currency = moneyChanged && meta.HasAmount ? meta.Currency ?? "EUR" : null,
+            DueDate = moneyChanged ? meta.DueDate : null,
+            InvoiceNumber = !before.IsEInvoice && meta.InvoiceNumber != before.InvoiceNumber ? meta.InvoiceNumber ?? "" : null,
             ClearAmounts = amountsCleared,
             AddTags = add.Count > 0 ? add : null,
             RemoveTags = remove.Count > 0 ? remove : null,
@@ -266,6 +270,17 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     public Task RestoreAsync(DocumentIndex index, IReadOnlyList<TrashEntry> entries, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task EmptyTrashAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public bool CanBlock => false;
+
+    public Task BlockAsync(DocumentIndex index, IReadOnlyList<DocumentRecord> documents, CancellationToken cancellationToken) =>
+        throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper gesperrt.");
+
+    public Task<IReadOnlyList<BlockedEntry>> ListBlockedAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<BlockedEntry>>([]);
+
+    public Task ReleaseBlockedAsync(IReadOnlyList<BlockedEntry> entries, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public bool IsBlocked(string contentHash) => false;
 
     public async Task<LibraryCatalog> LoadCatalogAsync(CancellationToken cancellationToken)
     {
@@ -338,7 +353,13 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
             index.Move(existing.Id, record.Path);
         }
 
-        index.Upsert(record);
+        var id = index.Upsert(record);
+
+        // MatPaper changed the document (it may have finished reading it after ThixPaper fetched an empty text): its text is fetched again
+        if (existing is not null && existing.FileModified != record.FileModified)
+        {
+            index.ForgetText(id);
+        }
     }
 
     private static void TryDelete(string path)

@@ -139,6 +139,11 @@ public sealed class ImportPage : UserControl
             parts.Add(result.Duplicates.Count == 1 ? "1 hatte die Bibliothek schon" : $"{result.Duplicates.Count} hatte die Bibliothek schon");
         }
 
+        if (result.Blocked is { Count: > 0 } blocked)
+        {
+            parts.Add(blocked.Count == 1 ? "1 ist gesperrt" : $"{blocked.Count} sind gesperrt");
+        }
+
         if (result.Failed.Count > 0)
         {
             parts.Add($"nicht aufgenommen: {string.Join("; ", result.Failed.Take(3))}");

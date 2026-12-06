@@ -164,6 +164,46 @@ public sealed class MatPaperTests : IDisposable
     }
 
     [Fact]
+    public async Task An_e_invoice_keeps_its_amounts_and_a_new_tag_alone_is_made_in_matpaper()
+    {
+        _server.Documents[0]["invoice"]!["fromEInvoice"] = true;
+        _server.Documents[0]["modified"] = "2025-03-18T08:00:00Z";
+        await OpenAsync();
+        var strom = TestData.Document("Stromabrechnung 2025");
+        Assert.True(strom.Meta.IsEInvoice);
+
+        // only a tag changes: no amount goes to MatPaper (it refuses every one of an e-invoice), the new tag is made there
+        var saved = await DocumentService.SaveAsync(new DocumentInput
+        {
+            Id = strom.Id, Title = strom.Meta.Title, Date = strom.Meta.Date, Correspondent = strom.Meta.Correspondent, DocumentType = strom.Meta.DocumentType,
+            Tags = [.. strom.Meta.Tags, "Nebenkosten"], GrossAmount = strom.Meta.GrossAmount, Currency = strom.Meta.Currency, Reviewed = true,
+        });
+        Assert.Contains("Nebenkosten", saved.Meta.Tags);
+        Assert.Equal(119m, saved.Meta.GrossAmount);
+        Assert.Contains("Nebenkosten", _server.KnownTags);
+    }
+
+    [Fact]
+    public async Task A_text_matpaper_had_not_read_yet_is_fetched_again_when_matpaper_changed_the_document()
+    {
+        _server.Add("Frisch gescannt", "frisch.pdf", null, null, [], "pending", null, SampleDocuments.WritePdf(SampleDocuments.All[2]), "");
+        await OpenAsync();
+        await TextService.WaitForAllAsync(CancellationToken.None);
+        Assert.Empty(DocumentService.Query(new DocumentQuery { Filter = new DocumentFilter { Text = "zahnreinigung" } }).Items);
+
+        // MatPaper finished reading it: its text and a newer modified
+        var fresh = _server.Documents.Single(document => (string)document["title"]! == "Frisch gescannt");
+        var id = (long)fresh["id"]!;
+        _server.Contents[id] = (_server.Contents[id].File, "Professionelle Zahnreinigung 95,00 EUR");
+        fresh["modified"] = DateTime.UtcNow.AddMinutes(1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.True(await LibraryService.PollAsync());
+        TextService.Kick();
+        await TextService.WaitForAllAsync(CancellationToken.None);
+        Assert.Equal("Frisch gescannt", Assert.Single(DocumentService.Query(new DocumentQuery { Filter = new DocumentFilter { Text = "zahnreinigung" } }).Items).DisplayTitle);
+    }
+
+    [Fact]
     public async Task An_upload_lands_in_matpapers_inbox_and_a_twin_is_told()
     {
         await OpenAsync();

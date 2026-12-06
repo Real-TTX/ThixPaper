@@ -14,6 +14,7 @@ public sealed class TrashPage : UserControl
     private readonly EntryList<TrashEntry> _list;
     private readonly Button _restore = Ui.Button("restore", "Wiederherstellen", "MatButton.Primary");
     private readonly Button _empty = Ui.Button("trash", "Papierkorb leeren", "MatButton.Danger");
+    private readonly Button _blocked = Ui.Button("x-circle", "Gesperrte Inhalte");
     private IReadOnlyList<TrashEntry> _entries = [];
 
     public TrashPage()
@@ -49,10 +50,11 @@ public sealed class TrashPage : UserControl
                 });
             }
         };
+        _blocked.Click += (_, _) => Ui.MainOf(this)?.ShowBlocklist();
         ActionBar.SetSeparated(_empty, true);
         _frame.SetToolbar(_list.Toolbar);
         _frame.Body = _list.Table;
-        _frame.SetFooter(new ActionBar { Children = { _restore, _empty } }, _list.Pager);
+        _frame.SetFooter(new ActionBar { Children = { _restore, _blocked, _empty } }, _list.Pager);
         Content = _frame;
         Ui.WhileShown(this, () => { }, () => { }, () => _ = RefreshAsync());
     }
@@ -89,5 +91,6 @@ public sealed class TrashPage : UserControl
         var canWrite = LibraryService.CanWrite;
         _restore.IsEnabled = canWrite && _list.Table.SelectedItem is not null;
         _empty.IsEnabled = canWrite && _entries.Count > 0 && !AccessPolicy.IsDeleteDisabled;
+        _blocked.IsVisible = DocumentService.CanBlock;
     }
 }

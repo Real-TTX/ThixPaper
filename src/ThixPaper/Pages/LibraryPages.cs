@@ -24,6 +24,7 @@ public sealed class LibrariesPage : UserControl
     private readonly Button _add = Ui.Button("plus", "Neue Bibliothek");
     private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
     private readonly Button _scan = Ui.Button("refresh", "Neu einlesen");
+    private readonly Button _web = Ui.Button("external", "In MatPaper öffnen");
     private readonly Button _delete = Ui.Button("trash", "Entfernen", "MatButton.Danger");
 
     public LibrariesPage()
@@ -54,6 +55,13 @@ public sealed class LibrariesPage : UserControl
             if (_list.Table.SelectedItem is { } summary)
             {
                 Ui.MainOf(this)?.ShowLibraryForm(summary.Library.Id);
+            }
+        };
+        _web.Click += (_, _) =>
+        {
+            if (_list.Table.SelectedItem is { } summary && LibraryService.WebUrl(summary.Library) is { } url)
+            {
+                Ui.OpenExternal(url);
             }
         };
         _scan.Click += async (_, _) =>
@@ -90,7 +98,7 @@ public sealed class LibrariesPage : UserControl
         ActionBar.SetSeparated(_delete, true);
         _frame.SetToolbar(_list.Toolbar);
         _frame.Body = _list.Table;
-        _frame.SetFooter(new ActionBar { Children = { _open, _add, _edit, _scan, _delete } }, _list.Pager);
+        _frame.SetFooter(new ActionBar { Children = { _open, _add, _edit, _scan, _web, _delete } }, _list.Pager);
         Content = _frame;
         Ui.WhileShown(this, Subscribe, Unsubscribe, Refresh);
     }
@@ -137,6 +145,7 @@ public sealed class LibrariesPage : UserControl
         _add.IsEnabled = !locked;
         _edit.IsEnabled = chosen is not null;
         _scan.IsEnabled = chosen is { IsCurrent: true } && LibraryService.Status.State is LibraryState.Ready or LibraryState.Offline;
+        _web.IsEnabled = chosen is not null && LibraryService.WebUrl(chosen.Library) is not null;
         _delete.IsEnabled = chosen is not null && !locked;
     }
 
@@ -208,6 +217,7 @@ public sealed class LibraryForm : UserControl
     private readonly TextBox _password = new() { PasswordChar = '●' };
     private readonly TextBox _serverUrl = new() { Watermark = "https://paper.example.com" };
     private readonly Button _signIn = Ui.Button("globe", "Im Browser anmelden", "MatButton.Primary");
+    private readonly Button _openWeb = Ui.Button("external", "In MatPaper öffnen");
     private readonly Border _codeCard = new() { IsVisible = false };
     private readonly TextBlock _code = new() { FontSize = MatTokens.Type.Fs2xl, FontWeight = FontWeight.SemiBold, LetterSpacing = 3 };
     private readonly TextBlock _account = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -275,10 +285,19 @@ public sealed class LibraryForm : UserControl
         _codeCard.Themed("MatCard");
         _codeCard.Margin = new Thickness(0, 8, 0, 8);
         _signIn.Click += async (_, _) => await SignInAsync();
+        _openWeb.Margin = new Thickness(8, 0, 0, 0);
+        _openWeb.Click += (_, _) =>
+        {
+            if (LibraryService.WebUrl(_serverUrl.Text) is { } url)
+            {
+                Ui.OpenExternal(url);
+            }
+        };
+        _serverUrl.TextChanged += (_, _) => _openWeb.IsEnabled = LibraryService.WebUrl(_serverUrl.Text) is not null;
         _account.Themed("MatText.Muted");
         _account.Margin = new Thickness(12, 0, 0, 0);
         _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ServerUrl), "Adresse von MatPaper", _serverUrl, tab: _connectionTab));
-        _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ApiKey), "Anmeldung", new DockPanel { Children = { Ui.Docked(_signIn, Dock.Left), _account } },
+        _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ApiKey), "Anmeldung", new DockPanel { Children = { Ui.Docked(_signIn, Dock.Left), Ui.Docked(_openWeb, Dock.Right), _account } },
             "ThixPaper öffnet MatPaper im Browser; dort erlaubst du diesen Computer. Er bekommt einen eigenen Schlüssel, der verschlüsselt auf diesem Computer bleibt, nie in der Cloud. " +
             "In MatPaper unter Konto → Verbundene Apps trennst du ihn wieder.", _connectionTab));
         _matPaperPart.Children.Add(_codeCard);
@@ -347,6 +366,8 @@ public sealed class LibraryForm : UserControl
     internal TextBlock CodeText => _code;
 
     internal TextBlock AccountText => _account;
+
+    internal Button OpenWebButton => _openWeb;
 
     /// <summary>The snapshot draws the form while a sign-in waits for the browser.</summary>
     internal void ShowCodeForSnapshot(string code)

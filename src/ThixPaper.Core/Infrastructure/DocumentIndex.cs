@@ -362,6 +362,17 @@ internal sealed class DocumentIndex : IDisposable
         }
     }
 
+    /// <summary>The text of a document is read again (its source has a newer one, e.g. MatPaper finished reading it).</summary>
+    public void ForgetText(long id)
+    {
+        lock (_gate)
+        {
+            using var command = Command("UPDATE Document SET HasText = 0 WHERE Id = $id");
+            command.Parameters.AddWithValue("$id", id);
+            command.ExecuteNonQuery();
+        }
+    }
+
     /// <summary>A document moved (its id, text and metadata go with it). A row that is in the way at the new path goes.</summary>
     public void Move(long id, string newPath)
     {

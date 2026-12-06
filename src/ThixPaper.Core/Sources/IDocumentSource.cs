@@ -82,6 +82,21 @@ internal interface IDocumentSource : IDisposable
     /// <summary>Deletes what is in the trash for good.</summary>
     Task EmptyTrashAsync(CancellationToken cancellationToken);
 
+    /// <summary>Whether documents can be deleted and blocked ("Löschen und sperren"): a folder library, MatPaper with the feature <c>block</c>.</summary>
+    bool CanBlock { get; }
+
+    /// <summary>Deletes the documents (a folder library: into its trash) and blocks their contents, so the same files never come in again.</summary>
+    Task BlockAsync(DocumentIndex index, IReadOnlyList<DocumentRecord> documents, CancellationToken cancellationToken);
+
+    /// <summary>The blocked contents (MatPaper: only for an administrator, else none).</summary>
+    Task<IReadOnlyList<BlockedEntry>> ListBlockedAsync(CancellationToken cancellationToken);
+
+    /// <summary>Releases blocked contents: the files may come in again.</summary>
+    Task ReleaseBlockedAsync(IReadOnlyList<BlockedEntry> entries, CancellationToken cancellationToken);
+
+    /// <summary>Whether a content is blocked here (a folder library checks it before adding; MatPaper refuses a blocked upload itself).</summary>
+    bool IsBlocked(string contentHash);
+
     /// <summary>The correspondents, types, tags and projects the library lists.</summary>
     Task<LibraryCatalog> LoadCatalogAsync(CancellationToken cancellationToken);
 

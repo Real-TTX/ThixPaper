@@ -18,6 +18,8 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
     private const string TrashStampFormat = "yyyy-MM-dd HHmmss";
 
     private string? _root;
+    private HashSet<string>? _blocked;
+    private long _blockedStamp;
 
     public Library Library { get; } = library;
 
@@ -315,6 +317,18 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
                     continue;
                 }
 
+                // a scanner brought a content that was blocked: straight into the trash
+                if (existing is null && CanWrite && BlockedHashes().Count > 0 && IsBlocked(ContentHash.Of(file.FullName)))
+                {
+                    var batch = Path.Combine(LibraryLayout.TrashDirectory(root), AppClock.Now.ToString(TrashStampFormat, CultureInfo.InvariantCulture));
+                    var target = Path.Combine(batch, path.Replace('/', Path.DirectorySeparatorChar));
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    MoveWithSidecar(file.FullName, target);
+                    Journal([Entry(JournalChange.Trashed, path)]);
+                    Log.Info($"Inbox of {Library.Id}: {file.Name} is blocked and went into the trash.");
+                    continue;
+                }
+
                 var sidecar = new FileInfo(DocumentSidecar.PathOf(file.FullName));
                 if (existing is not null && sidecar.Exists && existing.SidecarModified != Milliseconds(sidecar.LastWriteTimeUtc))
                 {
@@ -531,6 +545,71 @@ internal sealed class FolderSource(Library library, Guid deviceId, string device
             }
         }
     }, cancellationToken);
+
+    // ---- Blocked contents ------------------------------------------------------------------------------------------
+
+    public bool CanBlock => true;
+
+    public async Task BlockAsync(DocumentIndex index, IReadOnlyList<DocumentRecord> documents, CancellationToken cancellationToken)
+    {
+        await Task.Run(() =>
+        {
+            EnsureWritable();
+            var root = RootOrThrow;
+            var blocked = LibraryFiles.ReadBlocklist(root);
+            foreach (var document in documents)
+            {
+                var hash = document.ContentHash;
+                var local = LibraryLayout.ToLocal(root, document.Path);
+                if (!ContentHash.IsHash(hash) && File.Exists(local))
+                {
+                    hash = ContentHash.Of(local);
+                }
+
+                if (ContentHash.IsHash(hash) && !blocked.Any(entry => entry.ContentHash == hash))
+                {
+                    blocked.Add(new BlockedEntry
+                    {
+                        Id = hash, ContentHash = hash, Name = document.DisplayTitle, OriginalFileName = document.Meta.OriginalFileName ?? document.FileName,
+                        BlockedDate = AppClock.Now, BlockedBy = AppInfo.MachineName,
+                    });
+                }
+            }
+
+            LibraryFiles.WriteBlocklist(root, blocked);
+            _blocked = null;
+        }, cancellationToken);
+        await TrashAsync(index, documents, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<BlockedEntry>> ListBlockedAsync(CancellationToken cancellationToken) =>
+        Task.Run<IReadOnlyList<BlockedEntry>>(() => [.. LibraryFiles.ReadBlocklist(RootOrThrow).OrderByDescending(entry => entry.BlockedDate)], cancellationToken);
+
+    public Task ReleaseBlockedAsync(IReadOnlyList<BlockedEntry> entries, CancellationToken cancellationToken) => Task.Run(() =>
+    {
+        EnsureWritable();
+        var root = RootOrThrow;
+        var released = entries.Select(entry => entry.ContentHash).ToHashSet(StringComparer.Ordinal);
+        LibraryFiles.WriteBlocklist(root, LibraryFiles.ReadBlocklist(root).Where(entry => !released.Contains(entry.ContentHash)));
+        _blocked = null;
+    }, cancellationToken);
+
+    public bool IsBlocked(string contentHash) => BlockedHashes().Contains(contentHash);
+
+    /// <summary>The blocked hashes, read again when another computer changed the file.</summary>
+    private HashSet<string> BlockedHashes()
+    {
+        var file = LibraryLayout.BlocklistFile(RootOrThrow);
+        var stamp = File.Exists(file) ? File.GetLastWriteTimeUtc(file).Ticks : 0;
+        if (_blocked is { } cached && _blockedStamp == stamp)
+        {
+            return cached;
+        }
+
+        var hashes = LibraryFiles.ReadBlocklist(RootOrThrow).Select(entry => entry.ContentHash).ToHashSet(StringComparer.Ordinal);
+        (_blocked, _blockedStamp) = (hashes, stamp);
+        return hashes;
+    }
 
     // ---- Catalog and saved searches --------------------------------------------------------------------------------
 

@@ -65,6 +65,7 @@ public static class ImportService
         var added = new List<DocumentRecord>();
         var duplicates = new List<string>();
         var failed = new List<string>();
+        var blocked = new List<string>();
         var seen = new HashSet<string>();
         var skipDuplicates = SettingsService.Get().ImportSkipsDuplicates;
         await ImportGate.WaitAsync(cancellationToken);
@@ -78,6 +79,12 @@ public static class ImportService
                 try
                 {
                     var hash = await Task.Run(() => ContentHash.Of(file), cancellationToken);
+                    if (session.Source.IsBlocked(hash))
+                    {
+                        blocked.Add(file);
+                        continue;
+                    }
+
                     if (!seen.Add(hash) || (skipDuplicates && session.Index.FindByHash(hash).Count > 0))
                     {
                         duplicates.Add(file);
@@ -113,7 +120,7 @@ public static class ImportService
             TextService.Kick();
         }
 
-        return new ImportResult(added, duplicates, failed);
+        return new ImportResult(added, duplicates, failed, blocked);
     }
 
     // ---- Watched folders -------------------------------------------------------------------------------------------

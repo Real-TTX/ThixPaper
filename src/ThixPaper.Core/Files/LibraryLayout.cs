@@ -36,6 +36,9 @@ public static class LibraryLayout
 
     public static string TrashDirectory(string root) => Path.Combine(root, DataFolder, "trash");
 
+    /// <summary>The blocked contents of the library (<c>.thixpaper/blocklist.json</c>), the same for every computer.</summary>
+    public static string BlocklistFile(string root) => Path.Combine(root, DataFolder, "blocklist.json");
+
     /// <summary>A path of the library (<c>a/b/c.pdf</c>) on this computer.</summary>
     public static string ToLocal(string root, string libraryPath) =>
         libraryPath.Length == 0 ? root : Path.Combine(root, libraryPath.Replace('/', Path.DirectorySeparatorChar));

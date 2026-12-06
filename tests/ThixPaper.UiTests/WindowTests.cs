@@ -231,6 +231,43 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_matpaper_library_and_its_documents_open_in_matpapers_web_and_a_folder_library_blocks()
+    {
+        var server = new Tests.FakeMatPaper();
+        Core.Sources.MatPaperClient.HandlerForTests = () => server;
+        var library = LibraryService.Save(new LibraryInput { Name = "MatPaper", Kind = LibraryKind.MatPaper, ServerUrl = Tests.FakeMatPaper.Server + "/", ApiKey = Tests.FakeMatPaper.WriteKey });
+        await LibraryService.OpenAsync(library.Id);
+        await LibraryService.ScanAsync();
+        var window = await TestData.WindowAsync();
+
+        window.ShowLibraries();
+        await TestData.SettleAsync();
+        var web = window.LibrariesPage.GetVisualDescendants().OfType<Button>().Single(button => button.Content is IconLabel { Text: "In MatPaper öffnen" });
+        Assert.True(web.IsEnabled);
+        web.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.Contains(Tests.FakeMatPaper.Server + "/", _data.Opened);
+
+        var strom = DocumentService.Query(new DocumentQuery()).Items.Single(document => document.Meta.Title == "Stromabrechnung 2025");
+        window.ShowDocument(strom.Id, [strom.Id]);
+        await TestData.SettleAsync();
+        Assert.True(window.DocumentPage.WebButton.IsVisible);
+        Assert.False(window.DocumentPage.BlockButton.IsVisible); // this MatPaper cannot block yet
+        window.DocumentPage.WebButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Assert.Contains(Tests.FakeMatPaper.Server + "/Documents/Edit?id=100", _data.Opened);
+        window.Close();
+
+        LibraryService.Close();
+        await _data.OpenSamplesAsync();
+        var folderWindow = await TestData.WindowAsync();
+        var any = DocumentService.Query(new DocumentQuery()).Items[0];
+        folderWindow.ShowDocument(any.Id, [any.Id]);
+        await TestData.SettleAsync();
+        Assert.False(folderWindow.DocumentPage.WebButton.IsVisible);
+        Assert.True(folderWindow.DocumentPage.BlockButton.IsVisible);
+        folderWindow.Close();
+    }
+
+    [AvaloniaFact]
     public async Task An_older_matpaper_library_leaves_the_filing_to_matpaper()
     {
         var server = new Tests.FakeMatPaper();

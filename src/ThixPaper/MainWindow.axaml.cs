@@ -36,6 +36,7 @@ public partial class MainWindow : MatWindow
     private readonly Lazy<LibrariesPage> _libraries = new(() => new LibrariesPage());
     private readonly Lazy<LibraryForm> _libraryForm = new(() => new LibraryForm());
     private readonly Lazy<TrashPage> _trash = new(() => new TrashPage());
+    private readonly Lazy<BlocklistPage> _blocklist = new(() => new BlocklistPage());
     private readonly Lazy<SettingsPage> _settings = new(() => new SettingsPage());
     private readonly Lazy<AboutPage> _about = new(() => new AboutPage());
     private readonly Stack<(Control Page, string? NavKey)> _history = new();
@@ -153,6 +154,8 @@ public partial class MainWindow : MatWindow
     public LibraryForm LibraryForm => _libraryForm.Value;
 
     public TrashPage TrashPage => _trash.Value;
+
+    public BlocklistPage BlocklistPage => _blocklist.Value;
 
     public SettingsPage SettingsPage => _settings.Value;
 
@@ -277,6 +280,13 @@ public partial class MainWindow : MatWindow
     {
         _searchForm.Value.Load(id, template);
         Push(_searchForm.Value);
+    }
+
+    /// <summary>The blocked contents, opened from the trash (Zurück goes back there).</summary>
+    public void ShowBlocklist()
+    {
+        Push(_blocklist.Value);
+        _ = _blocklist.Value.RefreshAsync();
     }
 
     public void ShowLibraryForm(Guid? id)

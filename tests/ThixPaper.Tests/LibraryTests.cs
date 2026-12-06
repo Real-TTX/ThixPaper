@@ -211,6 +211,45 @@ public sealed class LibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_blocked_content_never_comes_in_again_until_it_is_released()
+    {
+        var root = _data.Samples();
+        await TestData.OpenFolderAsync(root);
+        var document = TestData.Document("Farbe und Rollen");
+        var outside = _data.MakeTree("Downloads", new Dictionary<string, string>());
+        var copy = Path.Combine(outside, "Maler Kopie.pdf");
+        File.Copy(Path.Combine(root, document.Path.Replace('/', Path.DirectorySeparatorChar)), copy);
+        Assert.True(DocumentService.CanBlock);
+
+        await DocumentService.BlockAsync([document.Id]);
+        Assert.DoesNotContain(DocumentService.Query(new DocumentQuery { PageSize = 100 }).Items, each => each.Id == document.Id);
+        Assert.Single(await DocumentService.ListTrashAsync());
+        var blocked = Assert.Single(await DocumentService.ListBlockedAsync());
+        Assert.Equal("Farbe und Rollen", blocked.Name);
+        Assert.True(File.Exists(Path.Combine(root, ".thixpaper", "blocklist.json")));
+
+        // adding the same content: left out
+        var result = await ImportService.AddAsync([copy]);
+        Assert.Empty(result.Added);
+        Assert.Equal([copy], result.Blocked);
+
+        // a scanner drops it into the inbox folder: straight into the trash
+        var scanned = Path.Combine(root, "Eingang", "Scan_wieder.pdf");
+        File.Copy(copy, scanned);
+        File.SetLastWriteTimeUtc(scanned, DateTime.UtcNow.AddMinutes(-1));
+        await LibraryService.PollAsync();
+        Assert.False(File.Exists(scanned));
+        Assert.Equal(2, (await DocumentService.ListTrashAsync()).Count);
+
+        await DocumentService.ReleaseBlockedAsync([blocked]);
+        Assert.Empty(await DocumentService.ListBlockedAsync());
+        Assert.Single((await ImportService.AddAsync([copy])).Added);
+
+        AccessPolicyFor("DisableDelete");
+        await Assert.ThrowsAsync<BusinessException>(() => DocumentService.BlockAsync([TestData.Document("Maler Kopie").Id]));
+    }
+
+    [Fact]
     public async Task Import_takes_files_into_the_inbox_and_leaves_duplicates_out()
     {
         await TestData.OpenFolderAsync(_data.Samples());

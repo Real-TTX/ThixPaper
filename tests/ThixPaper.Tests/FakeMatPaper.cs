@@ -39,6 +39,9 @@ internal sealed class FakeMatPaper : HttpMessageHandler
 
     public bool IsDown { get; set; }
 
+    /// <summary>The tags MatPaper has (a PATCH adds an unknown one only with <c>createNames</c>).</summary>
+    public HashSet<string> KnownTags { get; } = ["Finanzamt", "Privat", "Steuer", "Haushalt"];
+
     /// <summary>Whether this MatPaper knows the sign-in of a device in the browser.</summary>
     public bool HasDeviceSignIn { get; set; } = true;
 
@@ -263,6 +266,24 @@ internal sealed class FakeMatPaper : HttpMessageHandler
                 var change = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!.AsObject();
                 lock (_gate)
                 {
+                    // as MatPaper: the money of an e-invoice comes from its data, an unknown tag only with createNames
+                    if (document["invoice"]?["fromEInvoice"]?.GetValue<bool>() == true &&
+                        (change["clearAmounts"]?.GetValue<bool>() == true || new[] { "gross", "net", "tax", "currency", "dueDate", "invoiceNumber" }.Any(field => change[field] is not null)))
+                    {
+                        return Refuse(HttpStatusCode.Conflict, "gross", "The amounts of an e-invoice come from its data.");
+                    }
+
+                    var createNames = change["createNames"]?.GetValue<bool>() == true;
+                    foreach (var tag in change["addTags"]?.AsArray() ?? [])
+                    {
+                        if (!createNames && !KnownTags.Contains((string)tag!))
+                        {
+                            return Refuse(HttpStatusCode.BadRequest, "addTags", $"There is no tag {(string)tag!}. Tags are made in MatPaper.");
+                        }
+
+                        KnownTags.Add((string)tag!);
+                    }
+
                     var tags = document["tags"]!.AsArray();
                     foreach (var tag in change["addTags"]?.AsArray() ?? [])
                     {

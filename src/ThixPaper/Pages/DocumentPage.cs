@@ -59,6 +59,8 @@ public sealed class DocumentPage : UserControl
     private readonly Button _save = Ui.Button("save", "Speichern");
     private readonly Button _back = Ui.Button("back", "Zurück");
     private readonly Button _trash = Ui.Button("trash", "Papierkorb", "MatButton.Danger");
+    private readonly Button _web = Ui.Button("external", "In MatPaper öffnen");
+    private readonly Button _block = Ui.Button("x-circle", "Löschen und sperren", "MatButton.Danger");
     private readonly Button _previous = IconButton("chevron-left", "Vorheriges Dokument (Alt+←)");
     private readonly Button _next = IconButton("chevron-right", "Nächstes Dokument (Alt+→)");
     private readonly Button _openFile = Ui.Button("external", "Mit Programm öffnen");
@@ -180,7 +182,15 @@ public sealed class DocumentPage : UserControl
         _frame.AddHeaderButton(_previous);
         _frame.AddHeaderButton(_next);
         _frame.Body = split;
-        var actions = new ActionBar { Children = { _review, _save, _back, _trash } };
+        _web.Click += (_, _) =>
+        {
+            if (_document is not null && DocumentService.WebUrl(_document) is { } url)
+            {
+                Ui.OpenExternal(url);
+            }
+        };
+        _block.Click += async (_, _) => await BlockAsync();
+        var actions = new ActionBar { Children = { _review, _save, _back, _web, _trash, _block } };
         ActionBar.SetSeparated(_trash, true);
         _frame.SetFooter(actions);
         Content = _frame;
@@ -203,6 +213,10 @@ public sealed class DocumentPage : UserControl
     public Action? Trashed { get; set; }
 
     public DocumentRecord? Document => _document;
+
+    internal Button WebButton => _web;
+
+    internal Button BlockButton => _block;
 
     internal TextBox TitleBox => _title;
 
@@ -285,7 +299,11 @@ public sealed class DocumentPage : UserControl
         _save.Classes.Set("primary", !_review.IsVisible);
         _trash.IsVisible = DocumentService.CanDelete;
         _trash.IsEnabled = canWrite && !AccessPolicy.IsDeleteDisabled;
+        _trash.Content = new IconLabel { Icon = "trash", Text = DocumentService.HasTrash ? "Papierkorb" : "Löschen" };
+        _block.IsVisible = DocumentService.CanBlock;
+        _block.IsEnabled = _trash.IsEnabled;
         _reveal.IsVisible = LibraryService.CurrentRoot is not null;
+        _web.IsVisible = DocumentService.WebUrl(document) is not null;
         var index = _list.ToList().IndexOf(document.Id);
         _previous.IsEnabled = index > 0;
         _next.IsEnabled = index >= 0 && index < _list.Count - 1;
@@ -527,8 +545,7 @@ public sealed class DocumentPage : UserControl
 
     private async Task TrashAsync()
     {
-        if (_document is not { } document || !await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"„{document.DisplayTitle}“ in den Papierkorb legen?",
-                "Die Datei kommt mit ihren Angaben in den Papierkorb der Bibliothek. Bis er geleert wird, lässt sie sich wiederherstellen.", "In den Papierkorb", isDestructive: true))
+        if (_document is not { } document || !await DeleteQuestions.AskTrashAsync(this, $"„{document.DisplayTitle}“", many: false))
         {
             return;
         }
@@ -536,6 +553,24 @@ public sealed class DocumentPage : UserControl
         try
         {
             await DocumentService.TrashAsync([document.Id]);
+            Trashed?.Invoke();
+        }
+        catch (BusinessException exception)
+        {
+            _frame.Message.Show(exception.Message, InfoSeverity.Error);
+        }
+    }
+
+    private async Task BlockAsync()
+    {
+        if (_document is not { } document || !await DeleteQuestions.AskBlockAsync(this, $"„{document.DisplayTitle}“"))
+        {
+            return;
+        }
+
+        try
+        {
+            await DocumentService.BlockAsync([document.Id]);
             Trashed?.Invoke();
         }
         catch (BusinessException exception)

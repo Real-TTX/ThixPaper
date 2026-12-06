@@ -17,6 +17,9 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 - **Inbox**: new documents (dropped on the window, chosen, from a watched folder such as a scanner's, or saved by a scanner into `Eingang/` on the NAS)
   are read – the text layer of a PDF, scans through the text recognition of Windows or macOS (else Tesseract) – and get **suggestions**: date, correspondent, type,
   amount, invoice number. "Übernehmen" files them by the **template** of the library (`{Correspondent}/{Year}/{DocumentType}/{Date} {Title}{Ext}`).
+- **Löschen und sperren** (like MatPaper's blocklist): the document goes, and the same content never comes in again – not by adding, a watched folder or a
+  scanner's file in `Eingang/` – until it is released under Papierkorb → Gesperrte Inhalte (`.thixpaper/blocklist.json`, the same on every computer).
+- **In MatPaper öffnen**: a MatPaper library (from the list of libraries and its form) and each of its documents open in MatPaper's web app.
 - **Full-text search** over title, text and names (umlauts folded, the start of a word is enough), filters for correspondent, type, tag and time,
   sums of the amounts of every list.
 - **Document view**: the pages (PDFium), the metadata in tabs (Allgemein, Rechnung, Text, Datei), previous / next.
