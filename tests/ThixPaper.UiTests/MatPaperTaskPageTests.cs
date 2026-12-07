@@ -69,6 +69,31 @@ public sealed class MatPaperTaskPageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_group_that_never_ran_and_runs_only_by_hand_shows_its_line()
+    {
+        // MatPaper of 6.12.2026: the group "Invoices" without schedule and without a run took the list down (its line fell through to a rule it has not)
+        var window = await OpenAsync();
+        var section = window.TasksPage.MatPaper;
+        await TestData.UntilAsync(() => section.Rules.Table.ItemCount == 3, "the group and two rules");
+        await MatPaperTaskService.SaveGroupAsync(new MatPaperImportGroup { Name = "Invoices", Cron = null });
+        await section.ReloadAsync();
+        await TestData.UntilAsync(() => section.Rules.Table.ItemCount == 4, "both groups and two rules");
+        var row = section.Rules.Table.List.Items.OfType<MatPaperImportRow>().Single(line => line.Group?.Name == "Invoices");
+        Assert.Null(row.LastRun);
+        Assert.Null(row.Cron);
+        Assert.Null(row.NextRun);
+
+        section.Rules.Table.SelectedItem = row;
+        await TestData.SettleAsync();
+        lock (TestApp.LateErrors)
+        {
+            Assert.DoesNotContain(TestApp.LateErrors, error => error.StackTrace?.Contains(nameof(MatPaperRulesView), StringComparison.Ordinal) == true);
+        }
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public async Task A_new_rule_is_saved_and_matpapers_errors_show_at_their_fields()
     {
         var window = await OpenAsync();

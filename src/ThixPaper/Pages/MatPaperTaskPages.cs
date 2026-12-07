@@ -216,6 +216,13 @@ internal sealed record MatPaperImportRow(MatPaperImportGroup? Group, MatPaperImp
 
     public bool Busy => Group?.Busy ?? Rule!.Busy;
 
+    // a group that never ran, or runs only on demand, has null here: never fall through to the rule a group line does not have
+    public string? Cron => Group is { } group ? group.Cron : Rule!.Cron;
+
+    public MatPaperRunInfo? LastRun => Group is { } group ? group.LastRun : Rule!.LastRun;
+
+    public DateTimeOffset? NextRun => Group is { } group ? group.NextRun : Rule!.NextRun;
+
     public bool InGroup => Rule?.Group is not null;
 }
 
@@ -242,9 +249,9 @@ internal sealed class MatPaperRulesView : MatPaperListView<MatPaperImportRow>
             state.SelectedIndex switch { 1 => row.Enabled, 2 => !row.Enabled, 3 => row.Busy, _ => true });
         List.Table
             .AddColumn("Regel", "4*", NameCell)
-            .AddColumn("Zeitplan", "2*", row => DataTable<MatPaperImportRow>.TextCell(row.InGroup ? "Mit der Gruppe" : MatPaperTexts.Cron(row.Group?.Cron ?? row.Rule!.Cron), "Mat.TextMuted"))
-            .AddColumn("Letzter Lauf", "190", row => MatPaperTexts.LastRunCell(row.Busy, row.Group?.LastRun ?? row.Rule!.LastRun))
-            .AddColumn("Nächster Lauf", "150", row => DataTable<MatPaperImportRow>.TextCell(MatPaperTexts.NextRun(row.Enabled, row.Group?.NextRun ?? row.Rule!.NextRun), "Mat.TextMuted"));
+            .AddColumn("Zeitplan", "2*", row => DataTable<MatPaperImportRow>.TextCell(row.InGroup ? "Mit der Gruppe" : MatPaperTexts.Cron(row.Cron), "Mat.TextMuted"))
+            .AddColumn("Letzter Lauf", "190", row => MatPaperTexts.LastRunCell(row.Busy, row.LastRun))
+            .AddColumn("Nächster Lauf", "150", row => DataTable<MatPaperImportRow>.TextCell(MatPaperTexts.NextRun(row.Enabled, row.NextRun), "Mat.TextMuted"));
         List.Table.EmptyText = "Noch keine Import-Regel. Eine Regel holt Dokumente aus einem Ordner des Servers, einem Postfach oder einer Netzwerkfreigabe.";
         List.Table.ItemActivated += (_, row) => Edit(row);
         _run.Click += async (_, _) =>
