@@ -60,8 +60,10 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
   suggestions, token store, shortcuts, every window); CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixPaper.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again with
   `node ../MatCloud/tools/contract-copy.js src/ThixPaper.Core`. Sync collection: `libraries`.
-- **MatDesktop** (`src/ThixPaper/MatDesktop/`) is a COPY from MatDesign: never edit it here (the sidebar is our own `Controls/DocumentSidebar` built
+- **MatDesktop** (`src/ThixPaper/MatDesktop/`) is a COPY from MatDesign (0.5.1): never edit it here (the sidebar is our own `Controls/DocumentSidebar` built
   from `MatNavItem`s with numbers and colour dots laid over them).
+  The macOS menu of the program is MatDesktop's (`DisableDefaultApplicationMenuItems = true` in the MacOSPlatformOptions of `Program.BuildAvaloniaApp` – not `UseMatAppMenu()`: Avalonia keeps only the last options of a type –, `MatAppMenu.Install` in `App.Initialize`):
+  "Über ThixPaper" opens the About page, "Einstellungen …" (⌘,) the settings page – both bring the main window to the front first –, "ThixPaper beenden" (⌘Q) the end of the tray's "Beenden".
 - **The sidecar and the template are MatPaper's**: `Files/DocumentSidecar` mirrors MatPaper's `DocumentSidecar` (Services/DocumentSidecarService.cs),
   `Files/PathTemplate` its `DocumentStorageService.BuildRelativePath`. Change both repositories together.
 - Icons: `cd tools && npm install && node logo.js && node render-icons.js` renders `branding/*.svg` with resvg (no browser) into `branding/png` and
