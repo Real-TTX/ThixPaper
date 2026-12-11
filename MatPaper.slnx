@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MatPaper.Core/MatPaper.Core.csproj" />
+    <Project Path="src/MatPaper/MatPaper.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MatPaper.Tests/MatPaper.Tests.csproj" />
+    <Project Path="tests/MatPaper.UiTests/MatPaper.UiTests.csproj" />
+  </Folder>
+</Solution>

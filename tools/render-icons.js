@@ -1,4 +1,4 @@
-// Renders the ThixPaper logo (branding/*.svg) into every file the apps need – with resvg (no browser: an installed Edge started by a
+// Renders the MatPaper logo (branding/*.svg) into every file the apps need – with resvg (no browser: an installed Edge started by a
 // script with a fresh profile counts as a failed Windows logon).
 //
 //   cd tools && npm install && node render-icons.js
@@ -10,8 +10,8 @@
 //   cloud      logo-cloud.svg  (full-bleed tile with a cloud badge: home screen icons, maskable)
 // Output:
 //   branding/png/*                         every size as PNG (the macOS packaging script builds the .icns from them)
-//   src/ThixPaper/Assets/thixpaper.ico       Windows program and window icon (16-256)
-//   src/ThixPaper/Assets/*.png              window logo, tray icons
+//   src/MatPaper/Assets/matpaper.ico       Windows program and window icon (16-256)
+//   src/MatPaper/Assets/*.png              window logo, tray icons
 'use strict';
 
 const fs = require('fs');
@@ -21,7 +21,7 @@ const { Resvg } = require('@resvg/resvg-js');
 const root = path.resolve(__dirname, '..');
 const branding = path.join(root, 'branding');
 const pngDir = path.join(branding, 'png');
-const appAssets = path.join(root, 'src', 'ThixPaper', 'Assets');
+const appAssets = path.join(root, 'src', 'MatPaper', 'Assets');
 
 const svg = (name) => fs.readFileSync(path.join(branding, name), 'utf8');
 
@@ -73,31 +73,31 @@ function ico(images) {
     const bySize = {};
     for (const size of sizes) {
       bySize[size] = render(forSize(size), size);
-      fs.writeFileSync(path.join(pngDir, `thixpaper-${size}.png`), bySize[size]);
+      fs.writeFileSync(path.join(pngDir, `matpaper-${size}.png`), bySize[size]);
     }
 
     // macOS app icon: the tile keeps Apple's margin (824 of 1024).
     for (const size of [16, 32, 64, 128, 256, 512, 1024]) {
       const bytes = render(forSize(size), size, 0.92);
-      fs.writeFileSync(path.join(pngDir, `thixpaper-mac-${size}.png`), bytes);
+      fs.writeFileSync(path.join(pngDir, `matpaper-mac-${size}.png`), bytes);
     }
 
     // Windows program icon.
     const icoSizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
-    fs.writeFileSync(path.join(appAssets, 'thixpaper.ico'), ico(icoSizes.map((size) => ({ size, bytes: bySize[size] }))));
+    fs.writeFileSync(path.join(appAssets, 'matpaper.ico'), ico(icoSizes.map((size) => ({ size, bytes: bySize[size] }))));
     fs.writeFileSync(path.join(appAssets, 'logo-256.png'), bySize[256]);
     fs.writeFileSync(path.join(appAssets, 'logo-64.png'), bySize[64]);
 
     // Tray: Windows uses the small colour icon (light and dark task bars), macOS the template glyph (22 pt menu bar).
     fs.writeFileSync(path.join(appAssets, 'tray-windows.ico'), ico([16, 20, 24, 32].map((size) => ({ size, bytes: bySize[size] }))));
     fs.writeFileSync(path.join(appAssets, 'tray-macos.png'), render(tray, 44, 0.82));
-    fs.writeFileSync(path.join(pngDir, 'thixpaper-tray-44.png'), render(tray, 44, 0.82));
+    fs.writeFileSync(path.join(pngDir, 'matpaper-tray-44.png'), render(tray, 44, 0.82));
 
     // The full-bleed tile with the cloud (home screen icons, maskable), as PNG in branding/png.
     for (const size of [180, 192, 512]) {
-      fs.writeFileSync(path.join(pngDir, `thixpaper-cloud-${size}.png`), render(cloud, size));
+      fs.writeFileSync(path.join(pngDir, `matpaper-cloud-${size}.png`), render(cloud, size));
     }
-    fs.writeFileSync(path.join(pngDir, 'thixpaper-full.png'),
+    fs.writeFileSync(path.join(pngDir, 'matpaper-full.png'),
       new Resvg(svg('logo-full.svg'), { fitTo: { mode: 'original' }, font: { loadSystemFonts: true, defaultFontFamily: 'Segoe UI' } }).render().asPng());
 
     console.log('Icons written to', pngDir, appAssets);

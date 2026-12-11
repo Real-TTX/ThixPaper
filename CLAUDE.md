@@ -2,7 +2,7 @@
 
 Guidance for working in this repository. Keep it in sync with the code: update it whenever architecture, interfaces or conventions change.
 
-## What ThixPaper is
+## What MatPaper is
 
 A **document management** for **Windows and macOS** (desktop app with a window and a tray / menu bar icon) – the desktop sibling of MatPaper
 (`../MatPaper`). A **library** is a folder of plain files in human-readable folders, filed by a template (`{Correspondent}/{Year}/{DocumentType}/{Date}
@@ -18,14 +18,14 @@ device (never passwords or API keys). UI language German; code, comments and ide
 Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign), SQLite (Microsoft.Data.Sqlite, FTS5 for
 the full-text search), **PdfPig** (text layer, the sample PDFs), **PDFium** (bblanchon.PDFium.Win32/macOS, P/Invoke in `PdfRenderer`: pages and
 thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.Ocr` on Windows, Vision on macOS (`Platform/Mac/MacTextRecognition`), else Tesseract when installed. The scaffolding
-(setup, updates, autostart, tray, self test, snapshots, CI) comes from ThixPhoto/ThixSync; the app follows MatDesign's rules DESK, TRAY, SETUP.
+(setup, updates, autostart, tray, self test, snapshots, CI) comes from MatPhoto/ThixSync; the app follows MatDesign's rules DESK, TRAY, SETUP.
 
 ## Build / run / test
 
-- `dotnet build ThixPaper.slnx` – expected: 0 warnings, 0 errors. On Windows the projects target `net10.0-windows10.0.19041.0`, elsewhere
+- `dotnet build MatPaper.slnx` – expected: 0 warnings, 0 errors. On Windows the projects target `net10.0-windows10.0.19041.0`, elsewhere
   `net10.0` (`DesktopTargetFramework` in `Directory.Build.props`).
-- `dotnet test ThixPaper.slnx`:
-  - `tests/ThixPaper.Tests` (no UI): the format (`FormatTests`: MatPaper's sidecar read and written with foreign properties kept, the template,
+- `dotnet test MatPaper.slnx`:
+  - `tests/MatPaper.Tests` (no UI): the format (`FormatTests`: MatPaper's sidecar read and written with foreign properties kept, the template,
     the analysis of a letter's text, the FTS query, PdfPig and PDFium on a sample), folder libraries (`LibraryTests`: the sample library, text and
     suggestions, taking over files by the template and moving along, "am Ort belassen", wrong input at its field, **two computers on one share** via
     `TestData.UseComputer` incl. a scanner's file in `Eingang/`, a renamed correspondent moving files, trash, import with duplicates,
@@ -41,7 +41,7 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
     cancelled, the history and a log, start over, groups and their order, exports and backups, secrets only written, a non-administrator and a read key
     refused), ThixCloud against `FakeCloud` (`CloudSyncTests`),
     setup/autostart/updates (`PlatformTests`). No internet, no accounts.
-  - `tests/ThixPaper.UiTests`: the UI rendered headless (`WindowTests`: first start, tiles/list and the toolbar, the menu's names, an inbox document
+  - `tests/MatPaper.UiTests`: the UI rendered headless (`WindowTests`: first start, tiles/list and the toolbar, the menu's names, an inbox document
     taken over, errors at the field, catalog form, saved search into the menu, files from the file dialog, keys, a MatPaper library signed in through the browser, a MatPaper library read-only where
     MatPaper decides, every snapshot picture in light and dark; `MatPaperPageTests`: a document of MatPaper's inbox with its suggestion, proposals and
     ignored, no takeover while it reads, the catalog form of a MatPaper correspondent, public links, e-invoice facts + XML + next ASN, the bin and blocklist;
@@ -53,26 +53,26 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`); the text recognition is off in tests
   (`TextRecognition.IsDisabledForTests`). `SampleDocuments` (Core) writes 15 made-up letters (12 filed, 3 in the inbox), a catalog with colours and two
   saved searches: tests, self test and snapshots use it (`SampleDocuments.CreateTasks`: three sample tasks with runs for the snapshots).
-- **Snapshots:** `dotnet run --project src/ThixPaper -- --snapshot docs/images` draws every window headless (light, dark) from the sample library
+- **Snapshots:** `dotnet run --project src/MatPaper -- --snapshot docs/images` draws every window headless (light, dark) from the sample library
   "Familienablage" (+ a NAS and a MatPaper library that stay closed) with pinned clock 05.12.2026 14:32, version 1.0.0, computer ANNA-PC. A new page:
   add it to `Snapshot.cs` (`ThemedPictures`).
-- `ThixPaper.exe --self-test <report>` checks the published (trimmed) program (JSON, SQLite/FTS5, sidecars, PdfPig, PDFium, Skia, text and
+- `MatPaper.exe --self-test <report>` checks the published (trimmed) program (JSON, SQLite/FTS5, sidecars, PdfPig, PDFium, Skia, text and
   suggestions, token store, shortcuts, every window); CI runs it after every Windows publish.
-- **The MatCloud contract** (`src/ThixPaper.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again with
-  `node ../MatCloud/tools/contract-copy.js src/ThixPaper.Core`. Sync collection: `libraries`.
-- **MatDesktop** (`src/ThixPaper/MatDesktop/`) is a COPY from MatDesign: never edit it here (the sidebar is our own `Controls/DocumentSidebar` built
+- **The MatCloud contract** (`src/MatPaper.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again with
+  `node ../MatCloud/tools/contract-copy.js src/MatPaper.Core`. Sync collection: `libraries`.
+- **MatDesktop** (`src/MatPaper/MatDesktop/`) is a COPY from MatDesign: never edit it here (the sidebar is our own `Controls/DocumentSidebar` built
   from `MatNavItem`s with numbers and colour dots laid over them).
 - **The sidecar and the template are MatPaper's**: `Files/DocumentSidecar` mirrors MatPaper's `DocumentSidecar` (Services/DocumentSidecarService.cs),
   `Files/PathTemplate` its `DocumentStorageService.BuildRelativePath`. Change both repositories together.
 - Icons: `cd tools && npm install && node logo.js && node render-icons.js` renders `branding/*.svg` with resvg (no browser) into `branding/png` and
-  `src/ThixPaper/Assets` (accent `#268538`, the green MatPaper wears).
-- `THIXPAPER_DATA_DIR=<folder>` runs an own instance with its own data (and its own device id: a second "computer").
-- `scripts/package-macos.sh` builds `ThixPaper.app`, the update zip and the dmg.
+  `src/MatPaper/Assets` (accent `#268538`, the green MatPaper wears).
+- `MATPAPER_DATA_DIR=<folder>` runs an own instance with its own data (and its own device id: a second "computer").
+- `scripts/package-macos.sh` builds `MatPaper.app`, the update zip and the dmg.
 
 ## Map
 
 ```
-src/ThixPaper.Core     (no UI) models, business layer (static classes), library format, documents, sources, infrastructure, native code
+src/MatPaper.Core     (no UI) models, business layer (static classes), library format, documents, sources, infrastructure, native code
   MatCloud/            COPY of MatCloud's contract (CloudApps.Paper, general sync, sign-in, CloudHandoff)
   Models/              Document (DocumentMeta, DocumentRecord, CatalogKind/CatalogEntry, DocumentScope/Sort/Filter/Query, DocumentResults,
                        SavedSearch, AmountTotal, DocumentSuggestion), ServerFacts (DocumentViews, DocumentProcessing, RemoteFacts – MatPaper's
@@ -105,7 +105,7 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
                        The MatPaper-only members of IDocumentSource are default interface members: FolderSource keeps the defaults),
                        MatPaperTaskClient (`/api/v1/tasks/…` of an administrator: own HttpClient through MatPaperClient.HandlerForTests, bodies with ids and
                        JSON null, a secret only when typed, a refusal = MatPaperTaskRefusal with every dotted field)
-  Infrastructure/      AppStore (thixpaper.db: libraries, sync state), DocumentIndex (index.db per library: documents, tags, FTS5 text – a cache; schema 2
+  Infrastructure/      AppStore (matpaper.db: libraries, sync state), DocumentIndex (index.db per library: documents, tags, FTS5 text – a cache; schema 2
                        adds Views and Remote for MatPaper, migrated from 1; the scopes follow MatPaper's lists, DocumentScope.Ignored),
                        AppPaths, AppInfo, SettingsStore, TokenStore (DPAPI / Keychain), CloudClient, Log, ProblemReports, TaskStore (tasks.json,
                        task-runs.json in the data folder of this computer, the last 50 runs per task)
@@ -129,7 +129,7 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
                        an untouched inbox document of Eingang/), PreviewService (thumbnails in the cache, pages), SampleDocuments, SettingsService,
                        AccessPolicy (LockConfiguration, DisableCloud, DisableUpdates, DisableDelete, DisableMatPaper), CloudSyncService +
                        CloudSyncItems, UpdateService, AutostartService, InstallService, InstallerOptions, MacAppBundle, Database
-src/ThixPaper          the app (Avalonia): App (start, single instance, setup, tray, the task scheduler), MainWindow (title bar with the library chooser,
+src/MatPaper          the app (Avalonia): App (start, single instance, setup, tray, the task scheduler), MainWindow (title bar with the library chooser,
                        DocumentSidebar, page host with history), Pages/ (DocumentsPage: tiles or list, toolbar, actions, drop of files, drag onto a
                        tag, "Exportieren …", the inbox's filter "Wartend/Ignoriert" for MatPaper; DocumentPage: pages + form in tabs, suggestions, Übernehmen –
                        MatPaper: the card "Vom MatPaper-Server vorgeschlagen" with proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten,
@@ -145,7 +145,7 @@ src/ThixPaper          the app (Avalonia): App (start, single instance, setup, t
                        Controls/ (DocumentSidebar, DocumentImages, NameBox, TagEditor, DateBox, PageFrame, EntryList, DataTable, ListToolbar, Pager,
                        ActionBar, FormFields with ShowErrors, MatPaperPickers: RefBox, TagChecks, CronBox, …), Dialogs/ (ChooseDialog, ConfirmDialog, FolderPicker, FilePicker,
                        BrowseDialog – MatPaper's folder, share and mailbox pickers), Tray/, Setup/, SelfTest, Snapshot
-tests/                 ThixPaper.Tests, ThixPaper.UiTests
+tests/                 MatPaper.Tests, MatPaper.UiTests
 docs/                  FORMAT.md (the library format), images/ (snapshots)
 ```
 
