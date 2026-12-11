@@ -60,8 +60,10 @@ thumbnails), **SkiaSharp 2.88** (images, PNG), text recognition: `Windows.Media.
   suggestions, token store, shortcuts, every window); CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/MatPaper.Core/MatCloud/`) is a COPY: never edit it here. Change it in MatCloud and copy it again with
   `node ../MatCloud/tools/contract-copy.js src/MatPaper.Core`. Sync collection: `libraries`.
-- **MatDesktop** (`src/MatPaper/MatDesktop/`) is a COPY from MatDesign: never edit it here (the sidebar is our own `Controls/DocumentSidebar` built
+- **MatDesktop** (`src/MatPaper/MatDesktop/`) is a COPY from MatDesign (0.5.1): never edit it here (the sidebar is our own `Controls/DocumentSidebar` built
   from `MatNavItem`s with numbers and colour dots laid over them).
+  The macOS menu of the program is MatDesktop's (`DisableDefaultApplicationMenuItems = true` in the MacOSPlatformOptions of `Program.BuildAvaloniaApp` – not `UseMatAppMenu()`: Avalonia keeps only the last options of a type –, `MatAppMenu.Install` in `App.Initialize`):
+  "Über MatPaper" opens the About page, "Einstellungen …" (⌘,) the settings page – both bring the main window to the front first –, "MatPaper beenden" (⌘Q) the end of the tray's "Beenden".
 - **The sidecar and the template are MatPaper's**: `Files/DocumentSidecar` mirrors MatPaper's `DocumentSidecar` (Services/DocumentSidecarService.cs),
   `Files/PathTemplate` its `DocumentStorageService.BuildRelativePath`. Change both repositories together.
 - Icons: `cd tools && npm install && node logo.js && node render-icons.js` renders `branding/*.svg` with resvg (no browser) into `branding/png` and
@@ -132,7 +134,7 @@ src/MatPaper.Core     (no UI) models, business layer (static classes), library f
 src/MatPaper          the app (Avalonia): App (start, single instance, setup, tray, the task scheduler), MainWindow (title bar with the library chooser,
                        DocumentSidebar, page host with history), Pages/ (DocumentsPage: tiles or list, toolbar, actions, drop of files, drag onto a
                        tag, "Exportieren …", the inbox's filter "Wartend/Ignoriert" for MatPaper; DocumentPage: pages + form in tabs, suggestions, Übernehmen –
-                       MatPaper: the card "Vom MatPaper-Server vorgeschlagen" with proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten,
+                       MatPaper: the card "Von MatPaper vorgeschlagen" with proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten,
                        Ignorieren/Wiederherstellen; e-invoice facts + XML on Rechnung; owner, common, storage location and the public links on Datei;
                        Nächste freie Nummer –; CatalogPage + CatalogForm for all four kinds (MatPaper: e-mail, phone, address, gemeinsam); SearchesPage +
                        SearchForm; ImportPage (drop field, a line about the import tasks); TaskPages: TasksPage (sections –

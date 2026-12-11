@@ -46,6 +46,11 @@ public partial class App : Application
         MatText.Language = "de";
         // the icon of every window (MatWindow.DefaultIcon): the main window, the dialogs, the setup
         MatTheme.Install(this, new MatThemeOptions(Accent) { Icon = Ui.AppIcon });
+        // the menu of the program on macOS (instead of "About Avalonia"): Über MatPaper = the About page, Einstellungen … = the settings page, beenden (⌘Q) = the same end as the tray's "Beenden"
+        MatAppMenu.Install(this, "MatPaper",
+            about: () => ShowMainWindow(window => window.ShowAbout()),
+            settings: () => ShowMainWindow(window => window.ShowSettings()),
+            quit: ExitApplication);
     }
 
     public override void OnFrameworkInitializationCompleted()
