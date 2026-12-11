@@ -18,7 +18,7 @@ namespace ThixPaper.Core.Business;
 /// </summary>
 public static class MatPaperTaskService
 {
-    public const string NoAdminMessage = "Import und Export richtet ein Administrator in MatPaper ein.";
+    public const string NoAdminMessage = "Import und Export richtet ein Administrator auf dem MatPaper-Server ein.";
 
     public const string ReadOnlyMessage = "Diese Anmeldung darf in MatPaper nur lesen – melde den Computer mit einem Konto an, das schreiben darf.";
 
@@ -303,13 +303,13 @@ public static class MatPaperTaskService
     {
         if (LibraryService.Current is not { Kind: LibraryKind.MatPaper } library)
         {
-            throw new BusinessException("Die geöffnete Bibliothek liegt nicht in MatPaper.");
+            throw new BusinessException("Die geöffnete Bibliothek liegt nicht auf einem MatPaper-Server.");
         }
 
         var access = await GetAccessAsync(cancellationToken: cancellationToken);
         if (!access.CanManage)
         {
-            throw new BusinessException(access.IsAdmin ? "Dieser MatPaper kennt die Aufgaben über die API noch nicht – er braucht ein Update." : NoAdminMessage);
+            throw new BusinessException(access.IsAdmin ? "Dieser MatPaper-Server kennt die Aufgaben über die API noch nicht – er braucht ein Update." : NoAdminMessage);
         }
 
         if (changes && !access.CanWrite)
@@ -337,7 +337,7 @@ public static class MatPaperTaskService
     {
         if (refusal.Status == HttpStatusCode.Unauthorized)
         {
-            return new BusinessException("MatPaper kennt die Anmeldung dieses Computers nicht (mehr) – melde ihn unter Bibliotheken neu an.");
+            return new BusinessException("Der MatPaper-Server kennt die Anmeldung dieses Computers nicht (mehr) – melde ihn unter Bibliotheken neu an.");
         }
 
         var fields = refusal.Errors.Where(error => error.Key.Length > 0).ToDictionary(error => FieldOf(error.Key), error => error.Value, StringComparer.OrdinalIgnoreCase);

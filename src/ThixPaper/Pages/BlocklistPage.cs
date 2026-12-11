@@ -78,7 +78,7 @@ public sealed class BlocklistPage : UserControl
         UpdateActions();
         if (DocumentService.CanBlock && !DocumentService.CanManageBlocklist)
         {
-            _frame.Message.Show("Die gesperrten Inhalte von MatPaper verwaltet ein Administrator (System → Sperrliste) – du siehst sie hier nicht.", InfoSeverity.Info);
+            _frame.Message.Show("Die gesperrten Inhalte des MatPaper-Servers verwaltet ein Administrator (System → Sperrliste) – du siehst sie hier nicht.", InfoSeverity.Info);
         }
     }
 

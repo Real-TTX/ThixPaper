@@ -299,7 +299,7 @@ public static class TaskService
 
         if (LibraryContaining(import.Folder) is { } library)
         {
-            throw new BusinessException($"Der Ordner liegt in der Bibliothek „{library}“ – neue Dateien dort findet ThixPaper von selbst.", Folder);
+            throw new BusinessException($"Der Ordner liegt in der Bibliothek „{library}“ – neue Dateien dort findet MatPaper von selbst.", Folder);
         }
 
         var invalid = Path.GetInvalidFileNameChars().Where(ch => ch is not '*' and not '?').ToArray();
@@ -591,7 +591,7 @@ public static class TaskService
         }
 
         TaskStore.UpdateRuns(runs => [.. runs.Select(run => run.State == TaskRunState.Running && !Running.ContainsKey(run.TaskId)
-            ? run with { State = TaskRunState.Cancelled, Finished = run.Started, Summary = "Unterbrochen: ThixPaper wurde beendet.", Log = [.. run.Log, "Unterbrochen: ThixPaper wurde beendet."] }
+            ? run with { State = TaskRunState.Cancelled, Finished = run.Started, Summary = "Unterbrochen: MatPaper wurde beendet.", Log = [.. run.Log, "Unterbrochen: MatPaper wurde beendet."] }
             : run)]);
     }
 

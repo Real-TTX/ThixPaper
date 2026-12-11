@@ -467,7 +467,7 @@ public static class LibraryService
     /// <summary>A page of the open MatPaper library (<c>Inbox</c>, <c>Documents/Edit?id=7</c>); null when the open library is not in MatPaper.</summary>
     internal static string? WebPage(string relative) => Current is { } library && WebUrl(library) is { } root ? root + relative : null;
 
-    private const string SignInFirst = "Melde diesen Computer bei MatPaper an: „Im Browser anmelden“.";
+    private const string SignInFirst = "Melde diesen Computer beim MatPaper-Server an: „Im Browser anmelden“.";
 
     /// <summary>
     /// Starts the sign-in of this computer in MatPaper: MatPaper answers a code; the person opens <see cref="MatPaperDeviceStart.VerificationUrl"/> in the browser

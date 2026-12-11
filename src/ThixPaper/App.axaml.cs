@@ -96,7 +96,7 @@ public partial class App : Application
         if (await Task.Run(() => CloudSyncService.ConnectFromLauncherAsync()) is { } account)
         {
             Ui.Post(() => _trayIcon?.ShowNotification("Mit der MatCloud verbunden",
-                $"ThixPaper gleicht deine Bibliotheken und Vorgaben jetzt mit der ThixCloud ab (Konto {account}, angemeldet von ThixLauncher)."));
+                $"MatPaper gleicht deine Bibliotheken und Vorgaben jetzt mit der ThixCloud ab (Konto {account}, angemeldet von ThixLauncher)."));
         }
     }
 
@@ -148,7 +148,7 @@ public partial class App : Application
             _trayIcon?.SetUpdateAvailable(result.IsUpdateAvailable);
             if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && !SettingsService.Get().InstallUpdatesAutomatically)
             {
-                _trayIcon?.ShowNotification("Update verfügbar", $"ThixPaper {manifest.Version} kann installiert werden (Einstellungen › Updates).");
+                _trayIcon?.ShowNotification("Update verfügbar", $"{AppInfo.DisplayName} {manifest.Version} kann installiert werden (Einstellungen › Updates).");
             }
         };
         UpdateCoordinator.Start();
@@ -410,7 +410,7 @@ public partial class App : Application
         e.Handled = true;
         if (e.Exception is BusinessException business)
         {
-            _trayIcon?.ShowNotification("ThixPaper", business.Message, isWarning: true);
+            _trayIcon?.ShowNotification(AppInfo.DisplayName, business.Message, isWarning: true);
             return;
         }
 

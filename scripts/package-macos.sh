@@ -47,9 +47,11 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key>
   <string>info.schmoldt.thixpaper</string>
   <key>CFBundleName</key>
-  <string>ThixPaper</string>
+  <string>MatPaper</string>
   <key>CFBundleDisplayName</key>
-  <string>ThixPaper</string>
+  <string>MatPaper</string>
+  <key>LSHasLocalizedDisplayName</key>
+  <true/>
   <key>CFBundleExecutable</key>
   <string>ThixPaper</string>
   <key>CFBundleIconFile</key>
@@ -61,7 +63,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key>
   <string>${build}</string>
   <key>CFBundleGetInfoString</key>
-  <string>ThixPaper ${version}</string>
+  <string>MatPaper Desktop ${version}</string>
   <key>NSHumanReadableCopyright</key>
   <string>© Matthias Schmoldt</string>
   <key>LSMinimumSystemVersion</key>
@@ -73,18 +75,25 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleDevelopmentRegion</key>
   <string>de</string>
   <key>NSDesktopFolderUsageDescription</key>
-  <string>ThixPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner auf deinem Schreibtisch.</string>
+  <string>MatPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner auf deinem Schreibtisch.</string>
   <key>NSDocumentsFolderUsageDescription</key>
-  <string>ThixPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner in deinem Ordner Dokumente.</string>
+  <string>MatPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner in deinem Ordner Dokumente.</string>
   <key>NSDownloadsFolderUsageDescription</key>
-  <string>ThixPaper nimmt auf Wunsch Dokumente aus deinen Downloads auf.</string>
+  <string>MatPaper nimmt auf Wunsch Dokumente aus deinen Downloads auf.</string>
   <key>NSRemovableVolumesUsageDescription</key>
-  <string>ThixPaper öffnet Bibliotheken auf externen Laufwerken und nimmt Dokumente von ihnen auf.</string>
+  <string>MatPaper öffnet Bibliotheken auf externen Laufwerken und nimmt Dokumente von ihnen auf.</string>
   <key>NSNetworkVolumesUsageDescription</key>
-  <string>ThixPaper öffnet Bibliotheken auf Netzwerkfreigaben und der NAS (SMB).</string>
+  <string>MatPaper öffnet Bibliotheken auf Netzwerkfreigaben und der NAS (SMB).</string>
 </dict>
 </plist>
 PLIST
+
+# The bundle stays ThixPaper.app (updates and the launcher find it there, Matthix.Apps docs/NAMING.md §5); Finder, Dock and Launchpad show
+# the name of the product through the localized display name.
+for lang in de en Base; do
+  mkdir -p "$app/Contents/Resources/$lang.lproj"
+  printf '"CFBundleDisplayName" = "MatPaper";\n"CFBundleName" = "MatPaper";\n' > "$app/Contents/Resources/$lang.lproj/InfoPlist.strings"
+done
 
 # Ad-hoc signature: Apple Silicon runs only signed code. A Developer ID signature + notarization can replace it later.
 codesign --force --deep --sign - "$app"
@@ -99,7 +108,7 @@ cp -R "$app" "$dmg_root/"
 ln -s /Applications "$dmg_root/Programme"
 # hdiutil fails now and then with "Resource busy" on the CI runners (Spotlight, a disk image of the run before): try again a few times
 for attempt in 1 2 3 4 5; do
-  if hdiutil create -volname "ThixPaper" -srcfolder "$dmg_root" -ov -format UDZO "$out/ThixPaper-macOS-${arch}.dmg" >/dev/null; then
+  if hdiutil create -volname "MatPaper" -srcfolder "$dmg_root" -ov -format UDZO "$out/ThixPaper-macOS-${arch}.dmg" >/dev/null; then
     break
   fi
   if [ "$attempt" = 5 ]; then

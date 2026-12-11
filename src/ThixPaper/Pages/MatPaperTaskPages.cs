@@ -89,7 +89,7 @@ internal sealed class MatPaperTasksSection : Panel
         {
             if (!quiet)
             {
-                _noteText.Text = "Frage MatPaper …";
+                _noteText.Text = "Frage den MatPaper-Server …";
             }
 
             var access = await MatPaperTaskService.GetAccessAsync(refresh: !quiet);
@@ -99,7 +99,7 @@ internal sealed class MatPaperTasksSection : Panel
             if (!access.CanManage)
             {
                 _noteText.Text = access.IsAdmin
-                    ? "Dieser MatPaper kennt die Aufgaben über die API noch nicht – er braucht ein Update. Bis dahin richtest du Import und Export in MatPaper selbst ein."
+                    ? "Dieser MatPaper-Server kennt die Aufgaben über die API noch nicht – er braucht ein Update. Bis dahin richtest du Import und Export dort im Browser ein."
                     : MatPaperTaskService.NoAdminMessage + $" Die Anmeldung dieses Computers gehört {(access.AccountName.Length > 0 ? access.AccountName : "einem Konto")}, das kein Administrator ist.";
                 return;
             }
@@ -305,7 +305,7 @@ internal sealed class MatPaperRulesView : MatPaperListView<MatPaperImportRow>
         _delete.Click += async (_, _) =>
         {
             if (List.Table.SelectedItem is { } row && await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"„{row.Name}“ löschen?",
-                    row.Group is not null ? "Die Gruppe geht; ihre Regeln bleiben als einzelne Regeln." : "Die Regel geht in MatPaper; die Dokumente, die sie geholt hat, bleiben.", "Löschen", isDestructive: true))
+                    row.Group is not null ? "Die Gruppe geht; ihre Regeln bleiben als einzelne Regeln." : "Die Regel geht auf dem MatPaper-Server; die Dokumente, die sie geholt hat, bleiben.", "Löschen", isDestructive: true))
             {
                 await ActAsync(async () =>
                 {
@@ -413,7 +413,7 @@ internal sealed class MatPaperExportsView : MatPaperListView<MatPaperExportTask>
             .AddColumn("Zeitplan", "2*", task => DataTable<MatPaperExportTask>.TextCell(MatPaperTexts.Cron(task.Cron), "Mat.TextMuted"))
             .AddColumn("Letzter Lauf", "190", task => MatPaperTexts.LastRunCell(task.Busy, task.LastRun))
             .AddColumn("Nächster Lauf", "150", task => DataTable<MatPaperExportTask>.TextCell(MatPaperTexts.NextRun(task.Enabled, task.NextRun), "Mat.TextMuted"));
-        List.Table.EmptyText = "Noch keine Export-Aufgabe. Eine Sicherung schreibt MatPaper in einen Ordner des Servers, ein Export kopiert Dokumente in einen Speicherort.";
+        List.Table.EmptyText = "Noch keine Export-Aufgabe. Eine Sicherung schreibt der MatPaper-Server in einen seiner Ordner, ein Export kopiert Dokumente in einen Speicherort.";
         List.Table.ItemActivated += (_, task) => Ui.MainOf(this)?.ShowMatPaperExportForm(task.Id, task.Type);
         _run.Click += async (_, _) =>
         {
@@ -445,7 +445,7 @@ internal sealed class MatPaperExportsView : MatPaperListView<MatPaperExportTask>
         _delete.Click += async (_, _) =>
         {
             if (List.Table.SelectedItem is { } task && await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"„{task.Name}“ löschen?",
-                    "Die Aufgabe geht in MatPaper; was sie schon geschrieben hat, bleibt.", "Löschen", isDestructive: true))
+                    "Die Aufgabe geht auf dem MatPaper-Server; was sie schon geschrieben hat, bleibt.", "Löschen", isDestructive: true))
             {
                 await ActAsync(async () =>
                 {
@@ -477,7 +477,7 @@ internal sealed class MatPaperExportsView : MatPaperListView<MatPaperExportTask>
         var tile = Ui.IconTile(task.Type == "backup" ? "archive" : "export", 34, 17);
         tile.Margin = new Thickness(0, 0, 12, 0);
         var name = new TextBlock { Text = task.Name + (task.Enabled ? "" : " (aus)"), FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
-        var line = new TextBlock { Text = task.Type == "backup" ? "Sicherung von MatPaper" : "Export in einen Speicherort", FontSize = MatTokens.Type.FsXs }.Themed("MatText.Muted");
+        var line = new TextBlock { Text = task.Type == "backup" ? "Sicherung des MatPaper-Servers" : "Export in einen Speicherort", FontSize = MatTokens.Type.FsXs }.Themed("MatText.Muted");
         return new DockPanel { Children = { Ui.Docked(tile, Dock.Left), new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { name, line } } } };
     }
 }
@@ -607,7 +607,7 @@ internal sealed class MatPaperConnectionsView : MatPaperListView<MatPaperConnect
         _delete.Click += async (_, _) =>
         {
             if (List.Table.SelectedItem is { } connection && await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"„{connection.Name}“ löschen?",
-                    "Die Verbindung geht in MatPaper mit ihrem gespeicherten Passwort oder Zugang. Regeln, die sie nutzen, brauchen dann eine andere.", "Löschen", isDestructive: true))
+                    "Die Verbindung geht auf dem MatPaper-Server mit ihrem gespeicherten Passwort oder Zugang. Regeln, die sie nutzen, brauchen dann eine andere.", "Löschen", isDestructive: true))
             {
                 await ActAsync(async () =>
                 {

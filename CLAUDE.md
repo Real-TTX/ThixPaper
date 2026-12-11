@@ -132,7 +132,7 @@ src/ThixPaper.Core     (no UI) models, business layer (static classes), library 
 src/ThixPaper          the app (Avalonia): App (start, single instance, setup, tray, the task scheduler), MainWindow (title bar with the library chooser,
                        DocumentSidebar, page host with history), Pages/ (DocumentsPage: tiles or list, toolbar, actions, drop of files, drag onto a
                        tag, "Exportieren …", the inbox's filter "Wartend/Ignoriert" for MatPaper; DocumentPage: pages + form in tabs, suggestions, Übernehmen –
-                       MatPaper: the card "Von MatPaper vorgeschlagen" with proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten,
+                       MatPaper: the card "Vom MatPaper-Server vorgeschlagen" with proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten,
                        Ignorieren/Wiederherstellen; e-invoice facts + XML on Rechnung; owner, common, storage location and the public links on Datei;
                        Nächste freie Nummer –; CatalogPage + CatalogForm for all four kinds (MatPaper: e-mail, phone, address, gemeinsam); SearchesPage +
                        SearchForm; ImportPage (drop field, a line about the import tasks); TaskPages: TasksPage (sections –

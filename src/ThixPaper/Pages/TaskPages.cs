@@ -474,7 +474,7 @@ public sealed class TaskForm : UserControl
             new Thickness(16, 4)));
 
         // Ablage (import)
-        _importFiling.Children.Add(new TextBlock { Text = "Das bekommen alle Dokumente dieser Aufgabe im Eingang. Mit Korrespondent oder Typ macht ThixPaper dazu keine Vorschläge mehr.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) }.Themed("MatText.Muted"));
+        _importFiling.Children.Add(new TextBlock { Text = "Das bekommen alle Dokumente dieser Aufgabe im Eingang. Mit Korrespondent oder Typ macht MatPaper dazu keine Vorschläge mehr.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) }.Themed("MatText.Muted"));
         _importFiling.Children.Add(_fields.Add(nameof(ImportTaskSettings.Tags), "Tags", _tags, tab: _whatTab));
         _importFiling.Children.Add(FormFields.Pair(_fields.Add(nameof(ImportTaskSettings.Correspondent), "Korrespondent", _correspondent, tab: _whatTab),
             _fields.Add(nameof(ImportTaskSettings.DocumentType), "Dokumenttyp", _type, tab: _whatTab)));
@@ -496,7 +496,7 @@ public sealed class TaskForm : UserControl
         {
             Children =
             {
-                FormFields.SwitchRow("Metadaten neben jede Kopie", "Die Datei .matpaper.json mit Titel, Datum, Korrespondent, Tags und Beträgen – MatPaper und ThixPaper lesen sie.", _sidecar),
+                FormFields.SwitchRow("Metadaten neben jede Kopie", "Die Datei .matpaper.json mit Titel, Datum, Korrespondent, Tags und Beträgen – der MatPaper-Server und MatPaper Desktop lesen sie.", _sidecar),
                 FormFields.SwitchRow("Liste „dokumente.csv“", "Eine Tabelle aller Dokumente mit ihren Angaben im Zielordner (öffnet sich in Excel).", _csv, isLast: true),
             },
         }, new Thickness(16, 4)));
@@ -696,8 +696,8 @@ public sealed class TaskForm : UserControl
         _timeField.IsVisible = kind is ScheduleKind.Daily or ScheduleKind.Weekly;
         _dayField.IsVisible = kind == ScheduleKind.Weekly;
         var hint = kind == ScheduleKind.Watch
-            ? $"ThixPaper sieht alle {SettingsService.Get().WatchIntervalSeconds} Sekunden in den Ordner (Einstellungen › Bibliothek)."
-            : kind == ScheduleKind.Manual ? "Nur wenn du „Jetzt ausführen“ wählst." : "War ThixPaper zur Zeit aus, läuft die Aufgabe beim nächsten Start.";
+            ? $"MatPaper sieht alle {SettingsService.Get().WatchIntervalSeconds} Sekunden in den Ordner (Einstellungen › Bibliothek)."
+            : kind == ScheduleKind.Manual ? "Nur wenn du „Jetzt ausführen“ wählst." : "War MatPaper zur Zeit aus, läuft die Aufgabe beim nächsten Start.";
         _fields.Find(nameof(LibraryTask.Schedule))!.Hint = hint;
     }
 

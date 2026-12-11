@@ -15,7 +15,7 @@ namespace ThixPaper.Core.Sources;
 /// <c>""</c> for the request as a whole).
 /// </summary>
 internal sealed class MatPaperTaskRefusal(HttpStatusCode status, IReadOnlyDictionary<string, string> errors)
-    : Exception(errors.Count > 0 ? string.Join(" ", errors.Values) : $"MatPaper hat die Anfrage abgelehnt ({(int)status}).")
+    : Exception(errors.Count > 0 ? string.Join(" ", errors.Values) : $"Der MatPaper-Server hat die Anfrage abgelehnt ({(int)status}).")
 {
     public HttpStatusCode Status { get; } = status;
 
@@ -261,11 +261,11 @@ internal sealed class MatPaperTaskClient : IDisposable
         try
         {
             return JsonSerializer.Deserialize<T>(await response.Content.ReadAsStringAsync(cancellationToken), Json)
-                   ?? throw new StorageException(StorageErrorKind.Unknown, "MatPaper hat eine leere Antwort geschickt.");
+                   ?? throw new StorageException(StorageErrorKind.Unknown, "Der MatPaper-Server hat eine leere Antwort geschickt.");
         }
         catch (JsonException ex)
         {
-            throw new StorageException(StorageErrorKind.Unknown, "MatPaper hat eine unlesbare Antwort geschickt.", ex);
+            throw new StorageException(StorageErrorKind.Unknown, "Der MatPaper-Server hat eine unlesbare Antwort geschickt.", ex);
         }
     }
 
@@ -284,11 +284,11 @@ internal sealed class MatPaperTaskClient : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"MatPaper ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, $"Der MatPaper-Server ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "MatPaper antwortet nicht.", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, "Der MatPaper-Server antwortet nicht.", ex);
         }
 
         if (response.IsSuccessStatusCode)

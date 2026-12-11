@@ -83,7 +83,7 @@ public sealed class TagChecks : WrapPanel
 
         if (_boxes.Count == 0)
         {
-            Children.Add(new TextBlock { Text = "MatPaper hat noch keine Tags." }.Themed("MatText.Muted"));
+            Children.Add(new TextBlock { Text = "Der MatPaper-Server hat noch keine Tags." }.Themed("MatText.Muted"));
         }
     }
 
@@ -148,6 +148,6 @@ public sealed class CronBox : StackPanel
     {
         var words = MatPaperTaskService.DescribeCron(Cron);
         var next = Cron == _savedCron && _nextRun is { } at ? $" · nächster Lauf: {Formats.When(at)}" : Cron.Length > 0 && Cron != _savedCron ? " · der nächste Lauf steht nach dem Speichern fest" : "";
-        _words.Text = words + next + (Cron.Length > 0 ? " (Zeitzone von MatPaper)" : "");
+        _words.Text = words + next + (Cron.Length > 0 ? " (Zeitzone des MatPaper-Servers)" : "");
     }
 }

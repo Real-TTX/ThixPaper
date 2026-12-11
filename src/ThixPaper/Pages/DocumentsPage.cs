@@ -364,9 +364,9 @@ public sealed class DocumentsPage : UserControl
         var hasLibrary = LibraryService.Current is not null;
         _empty.IsVisible = page.Total == 0;
         _empty.Text = !hasLibrary
-            ? "Noch keine Bibliothek. Lege unter Bibliotheken eine an – einen Ordner, eine Freigabe der NAS oder MatPaper."
+            ? "Noch keine Bibliothek. Lege unter Bibliotheken eine an – einen Ordner, eine Freigabe der NAS oder einen MatPaper-Server."
             : query.Scope == DocumentScope.Ignored && query.Filter.IsEmpty
-                ? "Kein ignoriertes Dokument. Was du im Eingang ignorierst, bietet MatPaper nicht wieder an – hier holst du es zurück."
+                ? "Kein ignoriertes Dokument. Was du im Eingang ignorierst, bietet der MatPaper-Server nicht wieder an – hier holst du es zurück."
             : query.Scope == DocumentScope.Inbox && query.Filter.IsEmpty
                 ? "Der Eingang ist leer. Ziehe Dokumente hierher oder füge sie mit „Hinzufügen“ hinzu."
                 : query.Filter.IsEmpty ? "Noch keine Dokumente. Ziehe Dateien hierher oder füge sie mit „Hinzufügen“ hinzu." : "Keine Dokumente passen dazu.";

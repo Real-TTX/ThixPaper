@@ -138,7 +138,7 @@ public static class DocumentService
         var meta = ToMeta(document, input);
         if (!session.Source.CanChangeFiling && !FilingUnchanged(document.Meta, meta))
         {
-            throw new BusinessException("Titel, Datum, Korrespondent, Typ und Projekt werden in dieser MatPaper-Version in MatPaper selbst geändert.");
+            throw new BusinessException("Titel, Datum, Korrespondent, Typ und Projekt werden bei dieser Version des MatPaper-Servers dort im Browser geändert.");
         }
 
         EnsureEditable(document);
@@ -174,7 +174,7 @@ public static class DocumentService
         session.EnsureWritable();
         if (!session.Source.CanChangeFiling)
         {
-            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper aus dem Eingang übernommen.");
+            throw new BusinessException("Dokumente werden bei dieser Version des MatPaper-Servers dort im Browser aus dem Eingang übernommen.");
         }
 
         var waiting = session.Index.FindMany(ids).Where(document => !document.Meta.Reviewed).ToList();
@@ -442,7 +442,7 @@ public static class DocumentService
 
         if (document.Remote?.IsBeingRead == true)
         {
-            throw new BusinessException("MatPaper liest den Text noch – übernehmen lässt es sich, sobald er gelesen ist.");
+            throw new BusinessException("Der MatPaper-Server liest den Text noch – übernehmen lässt es sich, sobald er gelesen ist.");
         }
     }
 
@@ -515,7 +515,7 @@ public static class DocumentService
         AccessPolicy.EnsureDeleteAllowed();
         if (!session.Source.CanDelete)
         {
-            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper gelöscht.");
+            throw new BusinessException("Dokumente werden bei dieser Version des MatPaper-Servers dort im Browser gelöscht.");
         }
 
         var documents = session.Index.FindMany(ids);
@@ -539,7 +539,7 @@ public static class DocumentService
         AccessPolicy.EnsureDeleteAllowed();
         if (!session.Source.CanBlock)
         {
-            throw new BusinessException("Diese Bibliothek kann Dokumente nicht sperren (MatPaper braucht dafür ein Update).");
+            throw new BusinessException("Diese Bibliothek kann Dokumente nicht sperren (der MatPaper-Server braucht dafür ein Update).");
         }
 
         var documents = session.Index.FindMany(ids);
@@ -578,7 +578,7 @@ public static class DocumentService
         session.EnsureWritable();
         if (!session.Source.CanManageBlocklist)
         {
-            throw new BusinessException("Die gesperrten Inhalte dieser Bibliothek verwaltet ein Administrator in MatPaper.");
+            throw new BusinessException("Die gesperrten Inhalte dieser Bibliothek verwaltet ein Administrator auf dem MatPaper-Server.");
         }
 
         try
@@ -633,7 +633,7 @@ public static class DocumentService
         AccessPolicy.EnsureDeleteAllowed();
         if (!session.Source.CanEmptyTrash)
         {
-            throw new BusinessException("Der Papierkorb dieser Bibliothek lässt sich nicht leeren: MatPaper behält gelöschte Dokumente, bis jemand sie wiederherstellt.");
+            throw new BusinessException("Der Papierkorb dieser Bibliothek lässt sich nicht leeren: der MatPaper-Server behält gelöschte Dokumente, bis jemand sie wiederherstellt.");
         }
 
         await session.Source.EmptyTrashAsync(cancellationToken);

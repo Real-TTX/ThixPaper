@@ -20,7 +20,7 @@ namespace ThixPaper.Pages;
 /// </summary>
 public sealed class ImportPage : UserControl
 {
-    private readonly PageFrame _frame = new("Hinzufügen", "Neue Dokumente kommen in den Eingang. Dort prüfst du die erkannten Angaben und übernimmst sie – dann legt ThixPaper sie nach der Vorlage ab.");
+    private readonly PageFrame _frame = new("Hinzufügen", "Neue Dokumente kommen in den Eingang. Dort prüfst du die erkannten Angaben und übernimmst sie – dann legt MatPaper sie nach der Vorlage ab.");
     private readonly Border _drop = new() { Padding = new Thickness(24, 40), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(2) };
     private readonly Button _choose = Ui.Button("file-new", "Dateien wählen …", "MatButton.Primary");
     private readonly Button _chooseFolder = Ui.Button("folder-open", "Ordner wählen …");

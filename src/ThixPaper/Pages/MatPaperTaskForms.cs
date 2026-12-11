@@ -310,7 +310,7 @@ public sealed class MatPaperRuleForm : MatPaperForm
     private readonly TextBox _subjectFilter = new();
     private readonly TextBox _senderRegex = new();
     private readonly TextBox _subjectRegex = new();
-    private readonly ComboBox _filterWhere = new() { MinWidth = 220, ItemsSource = new[] { "Wie es am besten geht", "Auf dem Server", "Hier in MatPaper" } };
+    private readonly ComboBox _filterWhere = new() { MinWidth = 220, ItemsSource = new[] { "Wie es am besten geht", "Auf dem Server", "Auf dem MatPaper-Server" } };
     private readonly TextBox _extensions = new() { Watermark = ".pdf,.png,.jpg" };
     private readonly ToggleSwitch _bodyAsPdf = new();
     private readonly ComboBox _lookback = new() { MinWidth = 220, ItemsSource = new[] { "Alles", "Die letzten Tage", "Ab einem Datum" } };
@@ -378,7 +378,7 @@ public sealed class MatPaperRuleForm : MatPaperForm
         // Allgemein
         _cronField = Field("cron", "Zeitplan", _cron, _general, "Die fünf Cron-Felder (Minute, Stunde, Tag, Monat, Wochentag). Leer: nur von Hand.");
         _general.Content = Panel(
-            Field("name", "Name", _name, _general, "So heißt die Regel in MatPaper, z. B. „Rechnungen Postfach“."),
+            Field("name", "Name", _name, _general, "So heißt die Regel auf dem MatPaper-Server, z. B. „Rechnungen Postfach“."),
             FormFields.Pair(Field("type", "Art", _type, _general), Field("groupId", "Gruppe", _group, _general, "Eine Gruppe teilt Ziel und Zeitplan; ihre Regeln laufen der Reihe nach.")),
             _cronField,
             _groupScheduleNote,
@@ -386,16 +386,16 @@ public sealed class MatPaperRuleForm : MatPaperForm
 
         // Quelle
         _fileSource = Panel(Field("filesystem.sourcePath", "Ordner des Servers", WithButton(_sourcePath, BrowseButton(() => BrowseAsync("local-folders", _sourcePath, "Ordner des Servers wählen"))), _source,
-            "Ein Ordner, den MatPaper auf seinem Server sieht (ein Scanner speichert hinein)."));
+            "Ein Ordner, den der MatPaper-Server bei sich sieht (ein Scanner speichert hinein)."));
         _mailServer = Panel(
             FormFields.Pair(Field("mail.host", "Server", _mailHost, _source), Field("mail.port", "Port", _mailPort, _source)),
-            FormFields.Pair(Field("mail.username", "Benutzername", _mailUser, _source), Field("mail.password", "Passwort", _mailPassword, _source, "Bleibt in MatPaper; leer lassen behält das gespeicherte.")),
+            FormFields.Pair(Field("mail.username", "Benutzername", _mailUser, _source), Field("mail.password", "Passwort", _mailPassword, _source, "Bleibt auf dem MatPaper-Server; leer lassen behält das gespeicherte.")),
             Switches(FormFields.SwitchRow("Verschlüsselt (SSL/TLS)", null, _mailSsl)));
         _mailFolderField = Field("mail.folder", "Ordner im Postfach", WithButton(_mailFolder, BrowseButton(() => BrowseAsync("mail-folders", _mailFolder, "Ordner des Postfachs wählen"))), _source);
         _mailSource = Panel(Field("mail.connectionId", "Verbindung", _mailConnection, _source, "Eine gespeicherte Verbindung (Verbindungen) – oder eigene Angaben."), _mailServer, _mailFolderField);
         _smbServer = Panel(
             FormFields.Pair(Field("smb.host", "Server", _smbHost, _source), Field("smb.domain", "Domäne", _smbDomain, _source)),
-            FormFields.Pair(Field("smb.username", "Benutzername", _smbUser, _source), Field("smb.password", "Passwort", _smbPassword, _source, "Bleibt in MatPaper; leer lassen behält das gespeicherte.")));
+            FormFields.Pair(Field("smb.username", "Benutzername", _smbUser, _source), Field("smb.password", "Passwort", _smbPassword, _source, "Bleibt auf dem MatPaper-Server; leer lassen behält das gespeicherte.")));
         _smbSource = Panel(
             Field("smb.connectionId", "Verbindung", _smbConnection, _source, "Eine gespeicherte Verbindung (Verbindungen) – oder eigene Angaben."),
             _smbServer,
@@ -416,7 +416,7 @@ public sealed class MatPaperRuleForm : MatPaperForm
             FormFields.Pair(Field("mail.fromFilter", "Absender enthält", _fromFilter, _selection, "Mehrere mit Komma; eins genügt."), Field("mail.toFilter", "Empfänger enthält", _toFilter, _selection)),
             FormFields.Pair(Field("mail.subjectFilter", "Betreff enthält", _subjectFilter, _selection), Field("mail.filterWhere", "Filtern", _filterWhere, _selection)),
             FormFields.Pair(Field("mail.senderRegex", "Absender (regulärer Ausdruck)", _senderRegex, _selection), Field("mail.subjectRegex", "Betreff (regulärer Ausdruck)", _subjectRegex, _selection)),
-            Field("mail.attachmentExtensions", "Anhänge", _extensions, _selection, "Welche Anhänge MatPaper nimmt (Endungen mit Komma)."),
+            Field("mail.attachmentExtensions", "Anhänge", _extensions, _selection, "Welche Anhänge der MatPaper-Server nimmt (Endungen mit Komma)."),
             Switches(_onlyUnreadRow, FormFields.SwitchRow("Mailtext als PDF", "Auch der Text der Mail kommt als Dokument.", _bodyAsPdf)));
         _lookbackDaysField = Field("lookbackDays", "Tage", _lookbackDays, _selection);
         _lookbackDateField = Field("lookbackDate", "Ab dem Datum", _lookbackDate, _selection);
@@ -506,7 +506,7 @@ public sealed class MatPaperRuleForm : MatPaperForm
         var rule = _rule;
         var isNew = rule.Id == 0;
         Frame.TitleText.Text = isNew ? "Neue Import-Regel" : $"Import-Regel „{rule.Name}“";
-        Frame.Subtitle = isNew ? "Eine Regel holt Dokumente aus einem Ordner des Servers, einem Postfach oder einer Netzwerkfreigabe in MatPaper." : $"{MatPaperTexts.RuleType(rule.Type)} · {rule.DocumentCount} Dokumente geholt";
+        Frame.Subtitle = isNew ? "Eine Regel holt Dokumente aus einem Ordner des Servers, einem Postfach oder einer Netzwerkfreigabe auf dem MatPaper-Server." : $"{MatPaperTexts.RuleType(rule.Type)} · {rule.DocumentCount} Dokumente geholt";
         _name.Text = rule.Name;
         _type.SelectedIndex = Math.Max(0, Array.IndexOf(TypeKeys, rule.Type));
         _enabled.IsChecked = rule.Enabled;
@@ -591,13 +591,13 @@ public sealed class MatPaperRuleForm : MatPaperForm
         MatPaperImportRule? saved = null;
         if (await TryAsync(async () => saved = await MatPaperTaskService.SaveImportAsync(rule)))
         {
-            Done?.Invoke($"„{saved!.Name}“ ist in MatPaper gespeichert.");
+            Done?.Invoke($"„{saved!.Name}“ ist auf dem MatPaper-Server gespeichert.");
         }
     }
 
     protected override async Task DeleteAsync()
     {
-        if (_rule.Id > 0 && await ConfirmAsync($"„{_rule.Name}“ löschen?", "Die Regel geht in MatPaper; die Dokumente, die sie geholt hat, bleiben.") &&
+        if (_rule.Id > 0 && await ConfirmAsync($"„{_rule.Name}“ löschen?", "Die Regel geht auf dem MatPaper-Server; die Dokumente, die sie geholt hat, bleiben.") &&
             await TryAsync(() => MatPaperTaskService.DeleteImportAsync(_rule.Id)))
         {
             Done?.Invoke($"„{_rule.Name}“ ist gelöscht.");
@@ -718,12 +718,12 @@ public sealed class MatPaperRuleForm : MatPaperForm
             return;
         }
 
-        _previewResult.Text = "MatPaper sieht nach …";
+        _previewResult.Text = "Der MatPaper-Server sieht nach …";
         await TryAsync(async () =>
         {
             var preview = await MatPaperTaskService.PreviewImportAsync(rule, Windows[Math.Max(0, _window.SelectedIndex)]);
             _previewResult.Text = !preview.Ok
-                ? preview.Error ?? "MatPaper erreicht die Quelle nicht."
+                ? preview.Error ?? "Der MatPaper-Server erreicht die Quelle nicht."
                 : $"{(preview.Total == 1 ? "1 Treffer" : $"{Formats.Count(preview.Total)} Treffer")} unter den neuesten {Formats.Count(preview.Scanned)}{(preview.Truncated ? " (nicht alle gezeigt)" : "")}.";
             _previewTable.SetItems(preview.Items, selectFirst: false);
             _previewTable.IsVisible = preview.Ok;
@@ -903,7 +903,7 @@ public sealed class MatPaperGroupForm : MatPaperForm
         MatPaperImportGroup? saved = null;
         if (await TryAsync(async () => saved = await MatPaperTaskService.SaveGroupAsync(Read())))
         {
-            Done?.Invoke($"„{saved!.Name}“ ist in MatPaper gespeichert.");
+            Done?.Invoke($"„{saved!.Name}“ ist auf dem MatPaper-Server gespeichert.");
         }
     }
 
@@ -1052,7 +1052,7 @@ public sealed class MatPaperExportForm : MatPaperForm
             Field("cron", "Zeitplan", _cron, _general),
             Switches(FormFields.SwitchRow("Eingeschaltet", "Aus: Die Aufgabe läuft nur, wenn du „Jetzt ausführen“ wählst.", _enabled)));
         _backupTab.Content = Panel(
-            Field("backup.targetPath", "Zielordner", WithButton(_targetPath, BrowseButton(BrowseTargetAsync)), _backupTab, "Ein Ordner auf dem Server von MatPaper."),
+            Field("backup.targetPath", "Zielordner", WithButton(_targetPath, BrowseButton(BrowseTargetAsync)), _backupTab, "Ein Ordner auf dem MatPaper-Server."),
             Field("backup.retention", "Aufbewahren", _retention, _backupTab, "So viele Sicherungen bleiben, ältere gehen."),
             Switches(FormFields.SwitchRow("Einstellungen sichern", "Konfiguration, Benutzer, Regeln und Namen.", _includeConfig),
                 FormFields.SwitchRow("Dokumente sichern", "Auch alle Dateien – das kann groß werden.", _includeDocuments)));
@@ -1084,7 +1084,7 @@ public sealed class MatPaperExportForm : MatPaperForm
         var isNew = task.Id == 0;
         var isBackup = task.Type == "backup";
         Frame.TitleText.Text = isNew ? (isBackup ? "Neue Sicherung" : "Neuer Export") : $"{(isBackup ? "Sicherung" : "Export")} „{task.Name}“";
-        Frame.Subtitle = isBackup ? "MatPaper sichert sich selbst in einen Ordner seines Servers." : "MatPaper kopiert Dokumente nach einer Vorlage in einen anderen Speicherort.";
+        Frame.Subtitle = isBackup ? "Der MatPaper-Server sichert sich selbst in einen seiner Ordner." : "Der MatPaper-Server kopiert Dokumente nach einer Vorlage in einen anderen Speicherort.";
         _name.Text = task.Name;
         _enabled.IsChecked = task.Enabled;
         _cron.Show(task.Cron, task.NextRun);
@@ -1136,13 +1136,13 @@ public sealed class MatPaperExportForm : MatPaperForm
         MatPaperExportTask? saved = null;
         if (await TryAsync(async () => saved = await MatPaperTaskService.SaveExportAsync(task)))
         {
-            Done?.Invoke($"„{saved!.Name}“ ist in MatPaper gespeichert.");
+            Done?.Invoke($"„{saved!.Name}“ ist auf dem MatPaper-Server gespeichert.");
         }
     }
 
     protected override async Task DeleteAsync()
     {
-        if (_task.Id > 0 && await ConfirmAsync($"„{_task.Name}“ löschen?", "Die Aufgabe geht in MatPaper; was sie schon geschrieben hat, bleibt.") &&
+        if (_task.Id > 0 && await ConfirmAsync($"„{_task.Name}“ löschen?", "Die Aufgabe geht auf dem MatPaper-Server; was sie schon geschrieben hat, bleibt.") &&
             await TryAsync(() => MatPaperTaskService.DeleteExportAsync(_task.Id)))
         {
             Done?.Invoke($"„{_task.Name}“ ist gelöscht.");
@@ -1225,7 +1225,7 @@ public sealed class MatPaperConnectionForm : MatPaperForm
         _authField = Field("authMode", "Anmeldung", _authMode, _signIn);
         _providerField = Field("provider", "Anbieter", _provider, _signIn);
         _usernameField = Field("username", "Benutzername", _username, _signIn);
-        _passwordField = Field("password", "Passwort", _password, _signIn, "Bleibt in MatPaper und wird nie wieder angezeigt.");
+        _passwordField = Field("password", "Passwort", _password, _signIn, "Bleibt auf dem MatPaper-Server und wird nie wieder angezeigt.");
         _connect.Click += (_, _) =>
         {
             if (_connection.ConnectUrl is { } url)
@@ -1235,7 +1235,7 @@ public sealed class MatPaperConnectionForm : MatPaperForm
         };
         _oauthState.Themed("MatText.Muted");
         _oauthParts = Panel(
-            FormFields.Pair(Field("oauthClientId", "Client-ID", _clientId, _signIn), Field("oauthClientSecret", "Client-Secret", _clientSecret, _signIn, "Bleibt in MatPaper; leer lassen behält das gespeicherte.")),
+            FormFields.Pair(Field("oauthClientId", "Client-ID", _clientId, _signIn), Field("oauthClientSecret", "Client-Secret", _clientSecret, _signIn, "Bleibt auf dem MatPaper-Server; leer lassen behält das gespeicherte.")),
             Field("redirectUri", "Weiterleitungs-Adresse", _redirect, _signIn, "Diese Adresse trägst du bei Google oder Microsoft für die App ein."),
             _oauthState,
             new ActionBar { Margin = new Thickness(0, 8, 0, 0), Children = { _connect } });
@@ -1298,12 +1298,12 @@ public sealed class MatPaperConnectionForm : MatPaperForm
             return;
         }
 
-        Done?.Invoke($"„{saved.Name}“ ist in MatPaper gespeichert.");
+        Done?.Invoke($"„{saved.Name}“ ist auf dem MatPaper-Server gespeichert.");
     }
 
     protected override async Task DeleteAsync()
     {
-        if (_connection.Id > 0 && await ConfirmAsync($"„{_connection.Name}“ löschen?", "Die Verbindung geht in MatPaper mit ihrem gespeicherten Zugang.") &&
+        if (_connection.Id > 0 && await ConfirmAsync($"„{_connection.Name}“ löschen?", "Die Verbindung geht auf dem MatPaper-Server mit ihrem gespeicherten Zugang.") &&
             await TryAsync(() => MatPaperTaskService.DeleteConnectionAsync(_connection.Id)))
         {
             Done?.Invoke($"„{_connection.Name}“ ist gelöscht.");
@@ -1318,7 +1318,7 @@ public sealed class MatPaperConnectionForm : MatPaperForm
         var connection = _connection;
         var isNew = connection.Id == 0;
         Frame.TitleText.Text = isNew ? "Neue Verbindung" : $"Verbindung „{connection.Name}“";
-        Frame.Subtitle = "Eine Verbindung merkt sich ein Postfach, eine Freigabe oder ein Cloud-Laufwerk; Passwörter und Zugänge bleiben in MatPaper.";
+        Frame.Subtitle = "Eine Verbindung merkt sich ein Postfach, eine Freigabe oder ein Cloud-Laufwerk; Passwörter und Zugänge bleiben auf dem MatPaper-Server.";
         _name.Text = connection.Name;
         _kind.SelectedIndex = Math.Max(0, Array.IndexOf(Kinds, connection.Kind));
         _kind.IsEnabled = isNew;
@@ -1338,10 +1338,10 @@ public sealed class MatPaperConnectionForm : MatPaperForm
         _clientId.Text = connection.OauthClientId;
         _clientSecret.Text = "";
         _clientSecret.Watermark = connection.HasClientSecret ? "gespeichert – leer lassen, um es zu behalten" : "";
-        _redirect.Text = connection.RedirectUri ?? "(erst mit einer öffentlichen Adresse in MatPaper, System → Einstellungen)";
+        _redirect.Text = connection.RedirectUri ?? "(erst mit einer öffentlichen Adresse des MatPaper-Servers, System → Einstellungen)";
         _oauthState.Text = connection.IsOAuthConnected
             ? $"Das Konto ist verbunden{(connection.OauthConnectedAt is { } at ? $" (seit {Formats.When(at)})" : "")}."
-            : isNew ? "Speichere die Verbindung; dann verbindest du das Konto im Browser bei Google oder Microsoft." : "Das Konto ist noch nicht verbunden – „Im Browser verbinden“ öffnet MatPaper, dort stimmst du bei Google oder Microsoft zu.";
+            : isNew ? "Speichere die Verbindung; dann verbindest du das Konto im Browser bei Google oder Microsoft." : "Das Konto ist noch nicht verbunden – „Im Browser verbinden“ öffnet den MatPaper-Server, dort stimmst du bei Google oder Microsoft zu.";
         _connect.IsEnabled = connection.ConnectUrl is not null;
         DeleteButton.IsVisible = !isNew;
         ShowKind();

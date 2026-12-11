@@ -219,13 +219,13 @@ internal sealed class MatPaperClient : IDisposable
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed or HttpStatusCode.Unauthorized)
         {
             // a MatPaper from before the sign-in in the browser
-            throw new StorageException(StorageErrorKind.Unknown, "Dieser MatPaper kennt die Anmeldung im Browser noch nicht – er braucht ein Update.");
+            throw new StorageException(StorageErrorKind.Unknown, "Dieser MatPaper-Server kennt die Anmeldung im Browser noch nicht – er braucht ein Update.");
         }
 
         if (!response.IsSuccessStatusCode)
         {
             throw new StorageException(StorageErrorKind.Unknown,
-                await ReadRefusalAsync(response, cancellationToken) ?? $"MatPaper hat die Anmeldung abgelehnt ({(int)response.StatusCode}).");
+                await ReadRefusalAsync(response, cancellationToken) ?? $"Der MatPaper-Server hat die Anmeldung abgelehnt ({(int)response.StatusCode}).");
         }
 
         return await ReadAsync<MatPaperDeviceStart>(response, cancellationToken);
@@ -483,11 +483,11 @@ internal sealed class MatPaperClient : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"MatPaper ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, $"Der MatPaper-Server ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "MatPaper antwortet nicht.", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, "Der MatPaper-Server antwortet nicht.", ex);
         }
     }
 
@@ -501,11 +501,11 @@ internal sealed class MatPaperClient : IDisposable
         }
         catch (HttpRequestException ex)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, $"MatPaper ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, $"Der MatPaper-Server ist nicht erreichbar ({_http.BaseAddress?.Host}).", ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new StorageException(StorageErrorKind.Unreachable, "MatPaper antwortet nicht.", ex);
+            throw new StorageException(StorageErrorKind.Unreachable, "Der MatPaper-Server antwortet nicht.", ex);
         }
         finally
         {
@@ -522,10 +522,10 @@ internal sealed class MatPaperClient : IDisposable
         response.Dispose();
         var (kind, message) = status switch
         {
-            HttpStatusCode.Unauthorized => (StorageErrorKind.Authentication, "MatPaper kennt die Anmeldung dieses Computers nicht (mehr) – melde ihn unter Bibliotheken neu an."),
+            HttpStatusCode.Unauthorized => (StorageErrorKind.Authentication, "Der MatPaper-Server kennt die Anmeldung dieses Computers nicht (mehr) – melde ihn unter Bibliotheken neu an."),
             HttpStatusCode.Forbidden => (StorageErrorKind.AccessDenied, refusal ?? "Die Anmeldung darf das nicht (nur lesen?)."),
-            HttpStatusCode.NotFound => (StorageErrorKind.Unknown, refusal ?? "MatPaper kennt das Dokument nicht (mehr)."),
-            _ => (StorageErrorKind.Unknown, refusal ?? $"MatPaper hat die Anfrage abgelehnt ({(int)status})."),
+            HttpStatusCode.NotFound => (StorageErrorKind.Unknown, refusal ?? "Der MatPaper-Server kennt das Dokument nicht (mehr)."),
+            _ => (StorageErrorKind.Unknown, refusal ?? $"Der MatPaper-Server hat die Anfrage abgelehnt ({(int)status})."),
         };
         throw new StorageException(kind, message) { Field = field, Status = (int)status };
     }
@@ -554,5 +554,5 @@ internal sealed class MatPaperClient : IDisposable
         return (null, null);
     }
 
-    private static StorageException Unreadable() => new(StorageErrorKind.Unknown, "MatPaper hat eine unlesbare Antwort geschickt.");
+    private static StorageException Unreadable() => new(StorageErrorKind.Unknown, "Der MatPaper-Server hat eine unlesbare Antwort geschickt.");
 }

@@ -72,7 +72,7 @@ public sealed class MatPaperPageTests : IDisposable
 
         Assert.True(page.LibraryCard.IsVisible);
         Assert.False(page.SuggestionCard.IsVisible); // no suggestions of ThixPaper's own
-        Assert.Equal("Von MatPaper vorgeschlagen", page.LibraryTitle.Text);
+        Assert.Equal("Vom MatPaper-Server vorgeschlagen", page.LibraryTitle.Text);
         Assert.Equal("Telefonica Nord", page.CorrespondentBox.Value);
         Assert.Equal(2, page.StorageLocationBox.ItemCount);
         Assert.Equal("NAS Archiv", page.StorageLocationBox.SelectedItem);

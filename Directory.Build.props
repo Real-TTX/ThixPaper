@@ -8,7 +8,7 @@
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Company>Matthias Schmoldt</Company>
-    <Product>ThixPaper</Product>
+    <Product>MatPaper</Product>
     <Authors>Matthias Schmoldt</Authors>
     <Copyright>© Matthias Schmoldt</Copyright>
     <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
@@ -59,7 +59,7 @@
   <ItemGroup>
     <AssemblyMetadata Include="ThixPaperChannel" Value="$(Channel)" />
     <AssemblyMetadata Include="ThixPaperBuildNumber" Value="$(BuildNumber)" />
-    <AssemblyMetadata Include="ThixPaperRepository" Value="Real-TTX/ThixPaper" />
+    <AssemblyMetadata Include="ThixPaperRepository" Value="Real-TTX/MatPaperDesktop" />
   </ItemGroup>
 
 </Project>

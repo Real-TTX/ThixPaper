@@ -90,7 +90,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (string.IsNullOrEmpty(apiKey))
         {
-            throw new StorageException(StorageErrorKind.Authentication, "Dieser Computer ist bei MatPaper nicht angemeldet. Melde ihn in der Bibliothek an (Im Browser anmelden).");
+            throw new StorageException(StorageErrorKind.Authentication, "Dieser Computer ist beim MatPaper-Server nicht angemeldet. Melde ihn in der Bibliothek an (Im Browser anmelden).");
         }
 
         _client?.Dispose();
@@ -357,7 +357,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
                             before.ArchiveSerialNumber != meta.ArchiveSerialNumber;
         if (filingChanged && !CanChangeFiling)
         {
-            throw new BusinessException("Titel, Datum, Korrespondent, Typ, Projekt und Eingang werden in dieser MatPaper-Version in MatPaper selbst geändert.");
+            throw new BusinessException("Titel, Datum, Korrespondent, Typ, Projekt und Eingang werden bei dieser Version des MatPaper-Servers dort im Browser geändert.");
         }
 
         if (!document.CanEdit)
@@ -446,7 +446,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!HasLibraryInbox)
         {
-            throw new BusinessException("Diese MatPaper-Version kennt das Ignorieren noch nicht.");
+            throw new BusinessException("Diese Version des MatPaper-Servers kennt das Ignorieren noch nicht.");
         }
 
         var answer = await Refused(() => Client.ChangeAsync(RemoteId(document), new MatPaperChange(), new JsonObject { ["review"] = ignored ? "ignored" : "pending" },
@@ -458,7 +458,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!HasLibraryInbox)
         {
-            throw new BusinessException("Diese MatPaper-Version analysiert Dokumente noch nicht auf Anfrage.");
+            throw new BusinessException("Diese Version des MatPaper-Servers analysiert Dokumente noch nicht auf Anfrage.");
         }
 
         return Taken(index, await Refused(() => Client.AnalyzeAsync(RemoteId(document), overwrite, cancellationToken)), document);
@@ -468,7 +468,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!HasLibraryInbox)
         {
-            throw new BusinessException("Diese MatPaper-Version startet die Texterkennung noch nicht auf Anfrage.");
+            throw new BusinessException("Diese Version des MatPaper-Servers startet die Texterkennung noch nicht auf Anfrage.");
         }
 
         return Taken(index, await Refused(() => Client.ProcessAsync(RemoteId(document), cancellationToken)), document);
@@ -510,20 +510,20 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
         };
         var answer = await Refused(() => Client.UploadAsync(sourcePath, upload, cancellationToken));
         var uploaded = answer.Documents.FirstOrDefault()
-            ?? throw new BusinessException(answer.Failed.FirstOrDefault() ?? $"MatPaper hat „{name}“ nicht angenommen.");
+            ?? throw new BusinessException(answer.Failed.FirstOrDefault() ?? $"Der MatPaper-Server hat „{name}“ nicht angenommen.");
         switch (uploaded.Status)
         {
             case "duplicate":
-                throw new ContentRefusedException($"MatPaper hat „{name}“ schon.", isBlocked: false);
+                throw new ContentRefusedException($"Der MatPaper-Server hat „{name}“ schon.", isBlocked: false);
             case "blocked":
-                throw new ContentRefusedException($"„{name}“ ist in MatPaper gesperrt.", isBlocked: true);
+                throw new ContentRefusedException($"„{name}“ ist auf dem MatPaper-Server gesperrt.", isBlocked: true);
             case "nostorage":
-                throw new BusinessException($"MatPaper hat keinen Speicherort für „{name}“ – ein Administrator richtet ihn unter System → Speicherorte ein.");
+                throw new BusinessException($"Der MatPaper-Server hat keinen Speicherort für „{name}“ – ein Administrator richtet ihn unter System → Speicherorte ein.");
         }
 
         if (uploaded.Id is not { } id)
         {
-            throw new BusinessException(answer.Failed.FirstOrDefault() ?? $"MatPaper hat „{name}“ nicht angenommen.");
+            throw new BusinessException(answer.Failed.FirstOrDefault() ?? $"Der MatPaper-Server hat „{name}“ nicht angenommen.");
         }
 
         var document = await Refused(() => Client.GetDocumentAsync(id, cancellationToken));
@@ -536,7 +536,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!CanDelete)
         {
-            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper gelöscht.");
+            throw new BusinessException("Dokumente werden bei dieser Version des MatPaper-Servers dort im Browser gelöscht.");
         }
 
         foreach (var document in documents)
@@ -554,7 +554,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!CanBlock)
         {
-            throw new BusinessException("Dokumente werden in dieser MatPaper-Version in MatPaper gesperrt.");
+            throw new BusinessException("Dokumente werden bei dieser Version des MatPaper-Servers dort im Browser gesperrt.");
         }
 
         foreach (var document in documents)
@@ -602,7 +602,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!HasTrash)
         {
-            throw new BusinessException("Gelöschte Dokumente stellst du in dieser MatPaper-Version in MatPaper wieder her.");
+            throw new BusinessException("Gelöschte Dokumente stellst du bei dieser Version des MatPaper-Servers dort im Browser wieder her.");
         }
 
         foreach (var entry in entries)
@@ -613,7 +613,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     }
 
     public Task EmptyTrashAsync(CancellationToken cancellationToken) =>
-        throw new BusinessException("MatPaper leert seinen Papierkorb nicht: gelöschte Dokumente bleiben dort, bis jemand sie wiederherstellt.");
+        throw new BusinessException("Der MatPaper-Server leert seinen Papierkorb nicht: gelöschte Dokumente bleiben dort, bis jemand sie wiederherstellt.");
 
     public async Task<IReadOnlyList<BlockedEntry>> ListBlockedAsync(CancellationToken cancellationToken)
     {
@@ -638,7 +638,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!CanManageBlocklist)
         {
-            throw new BusinessException("Die Sperrliste von MatPaper verwaltet ein Administrator.");
+            throw new BusinessException("Die Sperrliste des MatPaper-Servers verwaltet ein Administrator.");
         }
 
         foreach (var entry in entries)
@@ -681,7 +681,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     }
 
     public Task SaveCatalogAsync(LibraryCatalog catalog, CancellationToken cancellationToken) =>
-        throw new BusinessException("Korrespondenten, Typen, Tags und Projekte einer MatPaper-Bibliothek werden in MatPaper verwaltet.");
+        throw new BusinessException("Korrespondenten, Typen, Tags und Projekte einer MatPaper-Bibliothek werden auf dem MatPaper-Server verwaltet.");
 
     public async Task SaveCatalogEntryAsync(DocumentIndex index, CatalogKind kind, string? originalName, CatalogFileEntry entry, CancellationToken cancellationToken)
     {
@@ -743,19 +743,19 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!CanEditCatalog)
         {
-            throw new BusinessException("Korrespondenten, Typen, Tags und Projekte werden in dieser MatPaper-Version in MatPaper verwaltet.");
+            throw new BusinessException("Korrespondenten, Typen, Tags und Projekte werden bei dieser Version des MatPaper-Servers dort im Browser verwaltet.");
         }
 
         if (!CanEditCatalogKind(kind))
         {
-            throw new BusinessException("Dokumenttypen verwaltet in MatPaper ein Administrator.");
+            throw new BusinessException("Dokumenttypen verwaltet auf dem MatPaper-Server ein Administrator.");
         }
     }
 
     private CatalogFileEntry FindEntry(CatalogKind kind, string name)
     {
         var entry = Volatile.Read(ref _catalog).ListOf(kind).FirstOrDefault(each => each.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase) && each.RemoteId is not null)
-            ?? throw new BusinessException($"„{name}“ gibt es in MatPaper nicht (mehr).");
+            ?? throw new BusinessException($"„{name}“ gibt es auf dem MatPaper-Server nicht (mehr).");
         if (kind == CatalogKind.Project && !entry.CanEdit)
         {
             throw new BusinessException($"Das Projekt „{name}“ ändert nur, wem es gehört ({entry.Owner ?? "jemand anderem"}), oder ein Administrator.");
@@ -809,7 +809,7 @@ internal sealed class MatPaperSource(Library library, string? apiKey) : IDocumen
     {
         if (!HasArchiveNumbers)
         {
-            throw new BusinessException("Archivnummern sind in MatPaper ausgeschaltet.", "ArchiveSerialNumber");
+            throw new BusinessException("Archivnummern sind auf dem MatPaper-Server ausgeschaltet.", "ArchiveSerialNumber");
         }
 
         if (_account?.ArchiveNumbers is null)

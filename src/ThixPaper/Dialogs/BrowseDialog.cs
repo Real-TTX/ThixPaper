@@ -118,7 +118,7 @@ internal sealed class BrowseDialog : MatWindow
             _list.ItemsSource = result.Entries;
             if (!result.Ok)
             {
-                _problem.Text = result.Error ?? "MatPaper erreicht die Quelle nicht.";
+                _problem.Text = result.Error ?? "Der MatPaper-Server erreicht die Quelle nicht.";
                 _problem.IsVisible = true;
             }
             else if (result.Entries.Count == 0)

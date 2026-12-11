@@ -288,12 +288,12 @@ public static partial class CatalogService
         session.EnsureWritable();
         if (!session.Source.CanEditCatalog)
         {
-            throw new BusinessException("Korrespondenten, Typen, Tags und Projekte einer MatPaper-Bibliothek werden in MatPaper verwaltet.");
+            throw new BusinessException("Korrespondenten, Typen, Tags und Projekte einer MatPaper-Bibliothek werden auf dem MatPaper-Server verwaltet.");
         }
 
         if (!session.Source.CanEditCatalogKind(kind))
         {
-            throw new BusinessException("Dokumenttypen verwaltet in MatPaper ein Administrator.");
+            throw new BusinessException("Dokumenttypen verwaltet auf dem MatPaper-Server ein Administrator.");
         }
     }
 

@@ -125,7 +125,7 @@ public sealed class MatPaperTaskPageTests : IDisposable
         form.SaveButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await TestData.UntilAsync(() => window.CurrentPage is TasksPage, "back on the list");
         await TestData.UntilAsync(() => section.Rules.Table.List.Items.OfType<MatPaperImportRow>().Any(row => row.Name == "Fax"), "the new rule listed");
-        Assert.Contains(window.TasksPage.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("„Fax“ ist in MatPaper gespeichert", StringComparison.Ordinal) == true);
+        Assert.Contains(window.TasksPage.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("„Fax“ ist auf dem MatPaper-Server gespeichert", StringComparison.Ordinal) == true);
         window.Close();
     }
 

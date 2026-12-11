@@ -87,15 +87,15 @@ public sealed class TrashPage : UserControl
         UpdateActions();
         var inMatPaper = LibraryService.Current is { Kind: LibraryKind.MatPaper };
         _frame.Subtitle = DocumentService.HasTrash && !DocumentService.CanEmptyTrash
-            ? "Der Papierkorb von MatPaper: gelöschte Dokumente mit ihren Angaben. Wiederherstellen holt sie zurück."
+            ? "Der Papierkorb des MatPaper-Servers: gelöschte Dokumente mit ihren Angaben. Wiederherstellen holt sie zurück."
             : "Gelöschte Dokumente mit ihren Angaben – bis der Papierkorb geleert wird. Er gehört zur Bibliothek, jeder Computer sieht denselben.";
         if (!DocumentService.HasTrash && LibraryService.Current is not null)
         {
-            _frame.Message.Show("Diese Bibliothek hat keinen Papierkorb in ThixPaper (MatPaper löscht in MatPaper).", InfoSeverity.Info);
+            _frame.Message.Show("Diese Bibliothek hat hier keinen Papierkorb (eine MatPaper-Bibliothek löscht auf dem MatPaper-Server).", InfoSeverity.Info);
         }
         else if (inMatPaper && !DocumentService.CanEmptyTrash)
         {
-            _frame.Message.Show("MatPaper leert seinen Papierkorb nicht: gelöschte Dokumente bleiben dort, bis jemand sie wiederherstellt.", InfoSeverity.Info);
+            _frame.Message.Show("Der MatPaper-Server leert seinen Papierkorb nicht: gelöschte Dokumente bleiben dort, bis jemand sie wiederherstellt.", InfoSeverity.Info);
         }
     }
 

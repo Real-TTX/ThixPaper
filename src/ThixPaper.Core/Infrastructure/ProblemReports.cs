@@ -36,7 +36,7 @@ public static class ProblemReports
             var exception = e.ExceptionObject as Exception;
             var text = exception?.ToString() ?? e.ExceptionObject?.ToString() ?? "unknown error";
             Log.Error("Crash", exception);
-            var path = Write("crash", "ThixPaper wurde wegen eines unerwarteten Fehlers beendet.", text);
+            var path = Write("crash", "MatPaper wurde wegen eines unerwarteten Fehlers beendet.", text);
             if (showMessageBox && OperatingSystem.IsWindows())
             {
                 ShowMessageBox(exception, path);
@@ -55,10 +55,10 @@ public static class ProblemReports
     /// <summary>Writes a hang report (and on Windows a dump); returns the report file.</summary>
     public static string? WriteHang(TimeSpan blockedFor, bool withDump = true)
     {
-        var path = Write("hang", $"ThixPaper hat {blockedFor.TotalSeconds:0} Sekunden lang nicht reagiert (die Oberfläche war blockiert).",
+        var path = Write("hang", $"MatPaper hat {blockedFor.TotalSeconds:0} Sekunden lang nicht reagiert (die Oberfläche war blockiert).",
             string.Join(Environment.NewLine,
                 "Unter Windows liegt ein Speicherabbild dieses Moments als .dmp-Datei daneben.",
-                "Es enthält den Speicher von ThixPaper, also auch Datei- und Ordnernamen –",
+                "Es enthält den Speicher von MatPaper, also auch Datei- und Ordnernamen –",
                 "gib es nur weiter, wenn du das möchtest."));
         if (withDump && path is not null && OperatingSystem.IsWindows())
         {
@@ -199,11 +199,11 @@ public static class ProblemReports
 
     private static void ShowMessageBox(Exception? exception, string? path)
     {
-        var text = $"ThixPaper wurde wegen eines unerwarteten Fehlers beendet.\n\n{exception?.GetType().FullName}: {exception?.Message}\n\n" +
+        var text = $"MatPaper wurde wegen eines unerwarteten Fehlers beendet.\n\n{exception?.GetType().FullName}: {exception?.Message}\n\n" +
                    (path is null ? "" : $"Der vollständige Bericht liegt hier:\n{path}\n\n") +
                    "Strg+C kopiert diese Meldung.";
         const uint iconError = 0x10, topMost = 0x40000, setForeground = 0x10000;
-        _ = MessageBoxW(IntPtr.Zero, text, "ThixPaper – unerwarteter Fehler", iconError | topMost | setForeground);
+        _ = MessageBoxW(IntPtr.Zero, text, "MatPaper – unerwarteter Fehler", iconError | topMost | setForeground);
     }
 
     /// <summary>A dump with the private memory (managed heap) and thread data: enough for the managed stacks of every thread.</summary>

@@ -31,7 +31,7 @@ public static class MacAppBundle
     [SupportedOSPlatform("macos")]
     internal static void StartReplacement(string zipFile)
     {
-        var bundle = Current ?? throw new BusinessException("Nur die installierte ThixPaper.app kann sich aktualisieren.");
+        var bundle = Current ?? throw new BusinessException("Nur das installierte MatPaper (ThixPaper.app) kann sich aktualisieren.");
         var unpacked = Path.Combine(AppPaths.UpdateDirectory, "unpacked");
         if (Directory.Exists(unpacked))
         {

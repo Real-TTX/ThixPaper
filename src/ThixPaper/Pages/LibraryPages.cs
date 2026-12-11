@@ -262,20 +262,20 @@ public sealed class LibraryForm : UserControl
             Spacing = 4,
             Children =
             {
-                _fields.Add(nameof(LibraryInput.Name), "Name", _name, "So heißt die Bibliothek in ThixPaper, z. B. „Familienablage“.", _generalTab),
+                _fields.Add(nameof(LibraryInput.Name), "Name", _name, "So heißt die Bibliothek in MatPaper, z. B. „Familienablage“.", _generalTab),
                 _fields.Add(nameof(LibraryInput.Kind), "Art", _kind, tab: _generalTab),
             },
         };
 
         _folderPart.Children.Add(_fields.Add(nameof(LibraryInput.FolderPath), "Ordner", new DockPanel { Children = { Ui.Docked(browse, Dock.Right), _folder } },
-            "Der Ordner mit den Dokumenten. ThixPaper legt darin „Eingang“ und den Ordner .thixpaper an (Korrespondenten, Tags, Änderungsprotokoll, Vorschaubilder).", _connectionTab));
+            "Der Ordner mit den Dokumenten. MatPaper legt darin „Eingang“ und den Ordner .thixpaper an (Korrespondenten, Tags, Änderungsprotokoll, Vorschaubilder).", _connectionTab));
         _sharePart.Children.Add(_fields.Add(nameof(LibraryInput.ShareAddress), "Freigabe", _share,
             "Die Freigabe auf der NAS. Jeder Computer mit derselben Freigabe sieht dieselbe Bibliothek; die Angaben stehen lesbar in .matpaper.json neben den Dokumenten.", _connectionTab));
         _sharePart.Children.Add(FormFields.Pair(
             _fields.Add(nameof(LibraryInput.UserName), "Benutzername", _userName, "Leer: die Anmeldung von Windows bzw. macOS.", _connectionTab),
             _fields.Add(nameof(LibraryInput.Password), "Passwort", _password, "Bleibt auf diesem Computer (verschlüsselt), nie in der Cloud.", _connectionTab)));
 
-        var codeHint = new TextBlock { Text = "Bestätige diesen Code im Browser. ThixPaper verbindet sich, sobald du dort „Erlauben“ gewählt hast.", TextWrapping = TextWrapping.Wrap }
+        var codeHint = new TextBlock { Text = "Bestätige diesen Code im Browser. Die App verbindet sich, sobald du dort „Erlauben“ gewählt hast.", TextWrapping = TextWrapping.Wrap }
             .Themed("MatText.Muted");
         var cancelSignIn = Ui.Button("x", "Abbrechen");
         cancelSignIn.Click += (_, _) => _signingIn?.Cancel();
@@ -296,16 +296,16 @@ public sealed class LibraryForm : UserControl
         _serverUrl.TextChanged += (_, _) => _openWeb.IsEnabled = LibraryService.WebUrl(_serverUrl.Text) is not null;
         _account.Themed("MatText.Muted");
         _account.Margin = new Thickness(12, 0, 0, 0);
-        _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ServerUrl), "Adresse von MatPaper", _serverUrl, tab: _connectionTab));
+        _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ServerUrl), "Adresse des MatPaper-Servers", _serverUrl, tab: _connectionTab));
         _matPaperPart.Children.Add(_fields.Add(nameof(LibraryInput.ApiKey), "Anmeldung", new DockPanel { Children = { Ui.Docked(_signIn, Dock.Left), Ui.Docked(_openWeb, Dock.Right), _account } },
-            "ThixPaper öffnet MatPaper im Browser; dort erlaubst du diesen Computer. Er bekommt einen eigenen Schlüssel, der verschlüsselt auf diesem Computer bleibt, nie in der Cloud. " +
-            "In MatPaper unter Konto → Verbundene Apps trennst du ihn wieder.", _connectionTab));
+            "Die App öffnet den MatPaper-Server im Browser; dort erlaubst du diesen Computer. Er bekommt einen eigenen Schlüssel, der verschlüsselt auf diesem Computer bleibt, nie in der Cloud. " +
+            "Auf dem MatPaper-Server unter Konto → Verbundene Apps trennst du ihn wieder.", _connectionTab));
         _matPaperPart.Children.Add(_codeCard);
         _connectionTab.Content = new StackPanel { Spacing = 4, Children = { _folderPart, _sharePart, _matPaperPart } };
 
         _templateExample.Themed("MatText.Muted");
         _template.TextChanged += (_, _) => ShowExample();
-        var reset = Ui.Button("restore", "Wie MatPaper");
+        var reset = Ui.Button("restore", "Wie der MatPaper-Server");
         reset.Click += (_, _) => _template.Text = Library.DefaultPathTemplate;
         _filingTab.Content = new StackPanel
         {
@@ -392,7 +392,7 @@ public sealed class LibraryForm : UserControl
     };
 
     internal static Task<bool> ConfirmDeleteAsync(Control owner, Library library) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), $"„{library.Name}“ entfernen?",
-        "ThixPaper vergisst die Bibliothek auf diesem Computer (mit der Cloud auf allen). Die Dokumente und ihre .matpaper.json bleiben, wo sie sind – du kannst sie jederzeit wieder als Bibliothek anlegen.",
+        "MatPaper vergisst die Bibliothek auf diesem Computer (mit der Cloud auf allen). Die Dokumente und ihre .matpaper.json bleiben, wo sie sind – du kannst sie jederzeit wieder als Bibliothek anlegen.",
         "Entfernen", isDestructive: true);
 
     public void Load(Guid? id)
@@ -442,7 +442,7 @@ public sealed class LibraryForm : UserControl
         _filingTab.IsVisible = Kind != LibraryKind.MatPaper;
         if (Kind == LibraryKind.MatPaper && !AccessPolicy.IsLibraryKindAllowed(LibraryKind.MatPaper))
         {
-            _frame.Message.Show("Von deiner Organisation festgelegt: Bibliotheken in MatPaper sind ausgeschaltet (Richtlinie DisableMatPaper).", InfoSeverity.Warning);
+            _frame.Message.Show("Von deiner Organisation festgelegt: Bibliotheken auf einem MatPaper-Server sind ausgeschaltet (Richtlinie DisableMatPaper).", InfoSeverity.Warning);
         }
 
         ShowExample();

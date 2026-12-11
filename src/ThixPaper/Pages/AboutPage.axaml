@@ -7,7 +7,7 @@
   <Border Background="{DynamicResource Mat.Surface}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="36,28" MaxWidth="680" HorizontalAlignment="Left" Spacing="18">
-        <TextBlock Text="Über ThixPaper" Theme="{StaticResource MatText.PageTitle}" />
+        <TextBlock Text="Über MatPaper" Theme="{StaticResource MatText.PageTitle}" />
         <!-- What the window did meanwhile (a tag dropped in the menu) -->
         <controls:InfoBar x:Name="PageMessage" Margin="0" />
         <Border Theme="{StaticResource MatCard}" Padding="24">
@@ -16,9 +16,10 @@
               <Image Source="/Assets/logo-256.png" Width="88" Height="88" RenderOptions.BitmapInterpolationMode="HighQuality" />
               <StackPanel VerticalAlignment="Center" Spacing="4">
                 <TextBlock FontSize="{DynamicResource Mat.FontSize2xl}" FontWeight="SemiBold">
-                  <Run Text="Thix" /><Run Text="Paper" Foreground="{DynamicResource Mat.AccentText}" />
+                  <Run Text="Mat" /><Run Text="Paper" Foreground="{DynamicResource Mat.AccentText}" />
                 </TextBlock>
-                <TextBlock Text="Dokumente verwalten – für Windows und macOS" Theme="{StaticResource MatText.Muted}" />
+                <TextBlock Text="MatPaper Desktop – für Windows und macOS" FontWeight="SemiBold" />
+                <TextBlock Text="Dokumente verwalten" Theme="{StaticResource MatText.Muted}" />
                 <SelectableTextBlock x:Name="VersionText" FontSize="{DynamicResource Mat.FontSizeSm}" />
               </StackPanel>
             </StackPanel>
@@ -36,7 +37,7 @@
               </Grid>
             </Border>
             <TextBlock TextWrapping="Wrap" LineHeight="21"
-                       Text="ThixPaper verwaltet deine Dokumente wie MatPaper – ohne Datenbank, die nur ein Computer lesen kann: Die Dateien liegen in lesbaren Ordnern (Korrespondent/Jahr/Typ/Datum Titel), ihre Angaben (Titel, Datum, Korrespondent, Typ, Tags, Beträge) stehen in .matpaper.json daneben. Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine Freigabe auf der NAS (mehrere Computer sehen dieselbe Bibliothek) oder MatPaper. Scans werden auf diesem Computer gelesen; mit der ThixCloud haben alle deine Computer dieselben Bibliotheken." />
+                       Text="MatPaper Desktop ist MatPaper für Windows und macOS. Es verwaltet deine Dokumente ohne Datenbank, die nur ein Computer lesen kann: Die Dateien liegen in lesbaren Ordnern (Korrespondent/Jahr/Typ/Datum Titel), ihre Angaben (Titel, Datum, Korrespondent, Typ, Tags, Beträge) stehen in .matpaper.json daneben. Eine Bibliothek kann ein Ordner auf diesem Computer sein, eine Freigabe auf der NAS (mehrere Computer sehen dieselbe Bibliothek) oder ein MatPaper-Server. Scans werden auf diesem Computer gelesen; mit der ThixCloud haben alle deine Computer dieselben Bibliotheken." />
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
               <TextBlock Text="Kanal" Theme="{StaticResource MatText.Muted}" Margin="0,3,24,3" />
               <TextBlock Grid.Column="1" x:Name="ChannelText" Margin="0,3" />

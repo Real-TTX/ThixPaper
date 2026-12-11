@@ -51,7 +51,7 @@ public static class ImportService
             if (files.Count == 0)
             {
                 LibraryService.RequireSession().EnsureWritable();
-                throw new BusinessException("Darunter ist kein Dokument, das ThixPaper aufnimmt (PDF, Bilder, Office, Text).");
+                throw new BusinessException("Darunter ist kein Dokument, das MatPaper aufnimmt (PDF, Bilder, Office, Text).");
             }
 
             return (await AddOnPoolAsync(files, new DocumentMeta { Tags = tags ?? [] }, progress, cancellationToken)).Result;

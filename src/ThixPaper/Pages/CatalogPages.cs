@@ -113,7 +113,7 @@ public sealed class CatalogPage : UserControl
         UpdateActions();
         if (!CatalogService.CanEdit && LibraryService.Current is { Kind: LibraryKind.MatPaper })
         {
-            _frame.Message.Show($"Die {CatalogService.KindPlural(_kind)} einer MatPaper-Bibliothek werden in MatPaper verwaltet.", InfoSeverity.Info);
+            _frame.Message.Show($"Die {CatalogService.KindPlural(_kind)} einer MatPaper-Bibliothek werden auf dem MatPaper-Server verwaltet.", InfoSeverity.Info);
         }
         else if (CatalogService.CanEdit && !CatalogService.CanEditKind(_kind))
         {
@@ -195,13 +195,13 @@ public sealed class CatalogForm : UserControl
             _swatches.Children.Add(button);
         }
 
-        _colorField = _fields.Add(nameof(CatalogInput.Color), "Farbe", new StackPanel { Spacing = 6, Children = { _swatches, _color } }, "Leer: die Farbe von ThixPaper.");
+        _colorField = _fields.Add(nameof(CatalogInput.Color), "Farbe", new StackPanel { Spacing = 6, Children = { _swatches, _color } }, "Leer: die Farbe von MatPaper.");
         _matchField = _fields.Add(nameof(CatalogInput.MatchPattern), "Erkennen an", _match, "Wörter im Text, durch Komma getrennt. Leer: der Name selbst.");
         _emailField = _fields.Add(nameof(CatalogInput.Email), "E-Mail", _email);
         _phoneField = _fields.Add(nameof(CatalogInput.Phone), "Telefon", _phone);
         _addressField = _fields.Add(nameof(CatalogInput.Address), "Adresse", _address);
         _notesField = _fields.Add(nameof(CatalogInput.Notes), "Notizen", _notes);
-        _commonRow = FormFields.SwitchRow("Gemeinsam", "Im gemeinsamen Bereich: jeder in MatPaper sieht das Projekt.", _common, isLast: true);
+        _commonRow = FormFields.SwitchRow("Gemeinsam", "Im gemeinsamen Bereich: jeder auf dem MatPaper-Server sieht das Projekt.", _common, isLast: true);
         _usage.Themed("MatText.Muted");
         var body = new StackPanel
         {
@@ -268,7 +268,7 @@ public sealed class CatalogForm : UserControl
 
     internal static Task<bool> ConfirmDeleteAsync(Control owner, CatalogEntry entry) => ConfirmDialog.AskAsync(Ui.WindowOf(owner), $"„{entry.Name}“ löschen?",
         CatalogService.KeepsDocuments
-            ? "MatPaper löscht den Eintrag, wie seine Seiten es tun: die Dokumente bleiben, wie sie sind."
+            ? "Der MatPaper-Server löscht den Eintrag, wie seine Seiten es tun: die Dokumente bleiben, wie sie sind."
             : entry.DocumentCount == 0
                 ? "Kein Dokument hat diesen Eintrag."
                 : $"{(entry.DocumentCount == 1 ? "1 Dokument verliert" : $"{entry.DocumentCount} Dokumente verlieren")} ihn; die Dokumente selbst bleiben. Liegen sie nach der Ablagevorlage, ziehen sie um.",
@@ -294,7 +294,7 @@ public sealed class CatalogForm : UserControl
         _common.IsChecked = entry?.IsCommon == true;
         _notes.Text = entry?.Notes ?? "";
         _colorField.IsVisible = kind is CatalogKind.Tag or CatalogKind.Project;
-        _colorField.Hint = contacts && kind == CatalogKind.Tag ? "Leer: Grau." : "Leer: die Farbe von ThixPaper.";
+        _colorField.Hint = contacts && kind == CatalogKind.Tag ? "Leer: Grau." : "Leer: die Farbe von MatPaper.";
         _matchField.IsVisible = kind is CatalogKind.Correspondent or CatalogKind.DocumentType;
         _emailField.IsVisible = _phoneField.IsVisible = _addressField.IsVisible = contacts && kind == CatalogKind.Correspondent;
         _commonRow.IsVisible = contacts && kind == CatalogKind.Project;
@@ -302,7 +302,7 @@ public sealed class CatalogForm : UserControl
         // MatPaper keeps notes only for correspondents
         _notesField.IsVisible = !contacts || kind == CatalogKind.Correspondent;
         _usage.Text = entry is null ? "" : entry.DocumentCount == 1 ? "1 Dokument hat diesen Eintrag." : CatalogService.KeepsDocuments
-            ? $"{Formats.Count(entry.DocumentCount)} Dokumente haben diesen Eintrag. Ein neuer Name gilt in MatPaper sofort für sie alle."
+            ? $"{Formats.Count(entry.DocumentCount)} Dokumente haben diesen Eintrag. Ein neuer Name gilt auf dem MatPaper-Server sofort für sie alle."
             : $"{Formats.Count(entry.DocumentCount)} Dokumente haben diesen Eintrag. Ein neuer Name ändert sie alle.";
         _delete.IsVisible = entry is not null;
         _canEdit = entry is null ? CatalogService.CanEditKind(kind) : CatalogService.CanEditEntry(entry);
@@ -318,10 +318,10 @@ public sealed class CatalogForm : UserControl
     /// <summary>Why the entry cannot be changed here.</summary>
     internal static string ReadOnlyReason(CatalogKind kind, CatalogEntry? entry) =>
         CatalogService.CanEdit && kind == CatalogKind.DocumentType && !CatalogService.CanEditKind(kind)
-            ? "Dokumenttypen verwaltet in MatPaper ein Administrator – du siehst sie hier nur."
+            ? "Dokumenttypen verwaltet auf dem MatPaper-Server ein Administrator – du siehst sie hier nur."
             : CatalogService.CanEdit && entry is { CanEdit: false }
                 ? $"Dieses Projekt ändert nur, wem es gehört ({entry.Owner ?? "jemand anderem"}), oder ein Administrator."
-                : "In dieser Bibliothek lassen sich die Einträge nicht ändern (MatPaper verwaltet sie, oder sie kann nur gelesen werden).";
+                : "In dieser Bibliothek lassen sich die Einträge nicht ändern (der MatPaper-Server verwaltet sie, oder sie kann nur gelesen werden).";
 
     private async Task SaveAsync()
     {

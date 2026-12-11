@@ -19,7 +19,7 @@ namespace ThixPaper.Pages;
 /// correspondent, type, project, tags, archive number), Rechnung (amounts, currency, invoice number, due date), Text (what was recognised) and Datei (where it lies,
 /// where it will go, the original name, size, pages). A document in the inbox shows the suggestions of its text and "Übernehmen" (save and file it). The buttons:
 /// Übernehmen / Speichern, Zurück, gap, Papierkorb; at the top the previous and next document of the list it came from (Alt+← →). In a MatPaper library title,
-/// date, correspondent, type and project are read-only in an older MatPaper; a MatPaper of today fills its inbox itself: the card "Von MatPaper vorgeschlagen"
+/// date, correspondent, type and project are read-only in an older MatPaper; a MatPaper of today fills its inbox itself: the card "Vom MatPaper-Server vorgeschlagen"
 /// (its proposals, storage location, keep/refile, Neu analysieren, Texterkennung starten, Ignorieren / Wiederherstellen) replaces ThixPaper's suggestions, the
 /// Rechnung tab shows the e-invoice facts and saves its XML, the Datei tab owner, common area, storage location and the public links; a document MatPaper
 /// lets the person only see is read-only.
@@ -132,7 +132,7 @@ public sealed class DocumentPage : UserControl
         _takeOver.Children.Add(FormFields.Pair(
             _fields.Add(nameof(DocumentInput.StorageLocationId), "Speicherort", _storageLocation, "Wohin MatPaper es beim Übernehmen ablegt.", _generalTab),
             _fields.Add(nameof(DocumentInput.Filing), "Datei", _filingMode, "Für eine Datei, die MatPaper in einem Speicherort gefunden hat.", _generalTab)));
-        _analyze.Click += async (_, _) => await RunOnServerAsync(id => DocumentService.AnalyzeAsync(id, _overwrite.IsChecked == true), "MatPaper hat es neu analysiert.");
+        _analyze.Click += async (_, _) => await RunOnServerAsync(id => DocumentService.AnalyzeAsync(id, _overwrite.IsChecked == true), "Der MatPaper-Server hat es neu analysiert.");
         _startRecognition.Click += async (_, _) => await RunOnServerAsync(id => DocumentService.StartRecognitionAsync(id), "Die Texterkennung ist gestartet.");
         _ignore.Click += async (_, _) => await SetIgnoredAsync(true);
         _unignore.Click += async (_, _) => await SetIgnoredAsync(false);
@@ -401,7 +401,7 @@ public sealed class DocumentPage : UserControl
         _asn.IsReadOnly = !canFile;
         _asnField.IsVisible = DocumentService.HasArchiveNumbers;
         _nextAsn.IsVisible = canFile;
-        _projectField.Hint = DocumentService.ProjectsMustExist ? "Nur ein Projekt, das es in MatPaper schon gibt – MatPaper legt Projekte nicht über ein Dokument an." : null;
+        _projectField.Hint = DocumentService.ProjectsMustExist ? "Nur ein Projekt, das es auf dem MatPaper-Server schon gibt – er legt Projekte nicht über ein Dokument an." : null;
         _tags.IsReadOnly = !canWrite;
         _net.IsReadOnly = _tax.IsReadOnly = _gross.IsReadOnly = _currency.IsReadOnly = _invoiceNumber.IsReadOnly = !canWrite || meta.IsEInvoice;
         _due.IsReadOnly = !canWrite || meta.IsEInvoice;
@@ -422,11 +422,11 @@ public sealed class DocumentPage : UserControl
         _next.IsEnabled = index >= 0 && index < _list.Count - 1;
         if (LibraryService.CanWrite && !document.CanEdit)
         {
-            _frame.Message.Show("Dieses Dokument darfst du in MatPaper nur ansehen.", InfoSeverity.Info);
+            _frame.Message.Show("Dieses Dokument darfst du auf dem MatPaper-Server nur ansehen.", InfoSeverity.Info);
         }
         else if (!canFile && canWrite)
         {
-            _frame.Message.Show("Titel, Datum, Korrespondent, Typ und Projekt änderst du in MatPaper selbst; Tags und Beträge hier.", InfoSeverity.Info);
+            _frame.Message.Show("Titel, Datum, Korrespondent, Typ und Projekt änderst du auf dem MatPaper-Server im Browser; Tags und Beträge hier.", InfoSeverity.Info);
         }
         else if (meta.IsEInvoice)
         {
@@ -499,15 +499,15 @@ public sealed class DocumentPage : UserControl
 
         var processing = document.Remote?.Processing ?? DocumentProcessing.Done;
         _libraryIcon.Icon = document.IsIgnored ? "eye-off" : "sparkles";
-        _libraryTitle.Text = document.IsIgnored ? "Ignoriert" : "Von MatPaper vorgeschlagen";
+        _libraryTitle.Text = document.IsIgnored ? "Ignoriert" : "Vom MatPaper-Server vorgeschlagen";
         _libraryText.Text = document.IsIgnored
-            ? "MatPaper bietet dieses Dokument nicht wieder an. „Wiederherstellen“ holt es in den Eingang zurück."
+            ? "Der MatPaper-Server bietet dieses Dokument nicht wieder an. „Wiederherstellen“ holt es in den Eingang zurück."
             : processing switch
             {
-                DocumentProcessing.Queued or DocumentProcessing.Running => "MatPaper liest den Text noch – übernehmen lässt es sich, sobald er gelesen ist.",
-                DocumentProcessing.Deferred => "Eine Datei, die MatPaper in einem Speicherort gefunden hat; ihr Text ist noch nicht gelesen. „Texterkennung starten“ liest ihn jetzt, „Übernehmen“ auch.",
-                DocumentProcessing.Failed => "Die Texterkennung in MatPaper ist fehlgeschlagen – trage die Angaben selbst ein.",
-                _ => "MatPaper hat Korrespondent, Typ, Datum und Beträge aus dem Text eingetragen. Prüfe sie und übernimm das Dokument.",
+                DocumentProcessing.Queued or DocumentProcessing.Running => "Der MatPaper-Server liest den Text noch – übernehmen lässt es sich, sobald er gelesen ist.",
+                DocumentProcessing.Deferred => "Eine Datei, die der MatPaper-Server in einem Speicherort gefunden hat; ihr Text ist noch nicht gelesen. „Texterkennung starten“ liest ihn jetzt, „Übernehmen“ auch.",
+                DocumentProcessing.Failed => "Die Texterkennung auf dem MatPaper-Server ist fehlgeschlagen – trage die Angaben selbst ein.",
+                _ => "Der MatPaper-Server hat Korrespondent, Typ, Datum und Beträge aus dem Text eingetragen. Prüfe sie und übernimm das Dokument.",
             };
         _takeOver.IsVisible = pending && canFile;
         _analyze.IsVisible = _overwrite.IsVisible = pending && canFile;
@@ -616,7 +616,7 @@ public sealed class DocumentPage : UserControl
                 Fill(changed);
             }
 
-            _frame.Message.Show(ignored ? "Ignoriert – MatPaper bietet es nicht wieder an." : "Zurück im Eingang.", InfoSeverity.Success);
+            _frame.Message.Show(ignored ? "Ignoriert – der MatPaper-Server bietet es nicht wieder an." : "Zurück im Eingang.", InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {
@@ -785,7 +785,7 @@ public sealed class DocumentPage : UserControl
             _fileFacts.Children.Add(new StackPanel { Spacing = 2, Children = { Ui.Text(label, "MatText.FieldLabel"), text } });
         }
 
-        Fact(LibraryService.CurrentRoot is null ? "Dokument in MatPaper" : "Liegt in der Bibliothek unter", document.RemoteId.Length > 0 ? $"Nr. {document.RemoteId} · {document.FileName}" : document.Path);
+        Fact(LibraryService.CurrentRoot is null ? "Dokument auf dem MatPaper-Server" : "Liegt in der Bibliothek unter", document.RemoteId.Length > 0 ? $"Nr. {document.RemoteId} · {document.FileName}" : document.Path);
         Fact("Ursprünglicher Name", document.Meta.OriginalFileName ?? document.FileName);
         Fact("Art und Größe", $"{DocumentImages.KindLabel(document)} · {Formats.Bytes(document.Size)}" + (document.PageCount > 0 ? $" · {document.PageCount} {(document.PageCount == 1 ? "Seite" : "Seiten")}" : ""));
         Fact("Hinzugefügt", Formats.When(document.AddedDate));
@@ -793,7 +793,7 @@ public sealed class DocumentPage : UserControl
         {
             if (facts.StorageLocation is { } location)
             {
-                Fact(document.Meta.Reviewed ? "Speicherort in MatPaper" : "Soll in den Speicherort", location);
+                Fact(document.Meta.Reviewed ? "Speicherort auf dem MatPaper-Server" : "Soll in den Speicherort", location);
             }
 
             if (facts.Owner is { } owner)

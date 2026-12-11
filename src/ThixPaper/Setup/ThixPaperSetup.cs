@@ -80,14 +80,14 @@ internal static class ThixPaperSetup
             ],
             MatSetupMode.Update =>
             [
-                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes ThixPaper wird beendet und danach wieder gestartet. Bibliotheken, Vorgaben und Einstellungen bleiben erhalten.")),
+                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes MatPaper wird beendet und danach wieder gestartet. Bibliotheken, Vorgaben und Einstellungen bleiben erhalten.")),
             ],
             _ =>
             [
                 // SETUP-03: for the user, without administrator rights, and where to. The folder on a line of its own: wrapped
                 // inside a sentence the path breaks after "C:".
                 MatSetupStep.Welcome(
-                    "ThixPaper verwaltet deine Dokumente – auf diesem Computer, auf der NAS (mehrere Computer sehen dieselbe Bibliothek) oder in MatPaper. Die Dateien liegen in lesbaren Ordnern, ihre Angaben in .matpaper.json daneben.",
+                    "MatPaper verwaltet deine Dokumente – auf diesem Computer, auf der NAS (mehrere Computer sehen dieselbe Bibliothek) oder auf deinem MatPaper-Server. Die Dateien liegen in lesbaren Ordnern, ihre Angaben in .matpaper.json daneben.",
                     Note($"Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{programFolder}")),
                 MatSetupStep.WithOptions(null, [.. Options()]),
             ],
@@ -95,9 +95,9 @@ internal static class ThixPaperSetup
 
         var finish = isUninstall
             ? MatSetupStep.Finish(UninstalledText(deleteData: false), offersStart: false)
-            : MatSetupStep.Finish($"ThixPaper {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
+            : MatSetupStep.Finish($"{AppInfo.DisplayName} {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
         var version = isUninstall ? installedVersion ?? AppInfo.Version : AppInfo.Version;
-        var window = new MatSetupWindow(new MatSetup(AppInfo.ProductName, version, AppInfo.Channel, mode, steps, work)
+        var window = new MatSetupWindow(new MatSetup(AppInfo.DisplayName, version, AppInfo.Channel, mode, steps, work)
         {
             Logo = Ui.Logo,
             WordMark = WordMark(),
@@ -128,7 +128,7 @@ internal static class ThixPaperSetup
 
         if (config.AutomaticUpdates is { } updates)
         {
-            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage, ThixPaper startet danach neu") with { IsOn = updates.Default };
+            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage, MatPaper startet danach neu") with { IsOn = updates.Default };
         }
 
         // ThixPaper opens no files: installer.json offers no file types, so there is no switch for them.
@@ -140,13 +140,13 @@ internal static class ThixPaperSetup
         options.TryGetValue("autostart", out var autostart) ? autostart : null,
         options.TryGetValue("updates", out var updates) ? updates : null);
 
-    /// <summary>The word mark of the title bar ("Thix" and "Paper" in the accent text) for the header of the setup.</summary>
+    /// <summary>The word mark of the title bar ("Mat" and "Paper" in the accent text) for the header of the setup.</summary>
     private static TextBlock WordMark()
     {
         var mark = new TextBlock { FontSize = MatTokens.Type.Fs2xl, FontWeight = Avalonia.Media.FontWeight.SemiBold };
         var accent = new Run("Paper");
         accent.Bind(TextElement.ForegroundProperty, mark.GetResourceObservable("Mat.AccentText"));
-        mark.Inlines = [new Run("Thix"), accent];
+        mark.Inlines = [new Run("Mat"), accent];
         return mark;
     }
 
