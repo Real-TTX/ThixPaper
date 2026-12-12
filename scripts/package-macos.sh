@@ -1,16 +1,16 @@
 #!/bin/sh
-# Packs a published macOS build into ThixPaper.app, a zip (for the update of installed versions) and a disk image
-# (for the first installation: drag ThixPaper into "Programme").
+# Packs a published macOS build into MatPaper.app, a zip (for the update of installed versions) and a disk image
+# (for the first installation: drag MatPaper into "Programme").
 #
 #   scripts/package-macos.sh <publish folder> <rid: osx-arm64|osx-x64> <version> <build number> <output folder>
 #
-# Out: ThixPaper-macOS-<arch>.zip and ThixPaper-macOS-<arch>.dmg.
+# Out: MatPaper-macOS-<arch>.zip and MatPaper-macOS-<arch>.dmg.
 #
 # Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window and a menu bar icon; whether it shows in the Dock is not in
 # Info.plist: "Anwendung ins Tray minimieren" decides at run time (TrayBehavior – on: in the Dock only while the window is open).
 # Without an Apple Developer ID the app is signed ad hoc (needed on Apple Silicon); Gatekeeper then asks once
 # (right click > Öffnen, or System Settings > Privacy & Security). A library in a protected folder (Pictures, Desktop, Documents,
-# external and network volumes) asks for access once; "Festplattenvollzugriff" lets ThixPaper reach everything.
+# external and network volumes) asks for access once; "Festplattenvollzugriff" lets MatPaper reach everything.
 set -eu
 
 publish="$1"
@@ -21,24 +21,24 @@ out="$5"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 arch="${rid#osx-}"
-major=$(sed -n 's:.*<ThixPaperMajor>\(.*\)</ThixPaperMajor>.*:\1:p' "$root/Directory.Build.props")
-minor=$(sed -n 's:.*<ThixPaperMinor>\(.*\)</ThixPaperMinor>.*:\1:p' "$root/Directory.Build.props")
+major=$(sed -n 's:.*<MatPaperMajor>\(.*\)</MatPaperMajor>.*:\1:p' "$root/Directory.Build.props")
+minor=$(sed -n 's:.*<MatPaperMinor>\(.*\)</MatPaperMinor>.*:\1:p' "$root/Directory.Build.props")
 work="$(mktemp -d)"
-app="$work/ThixPaper.app"
+app="$work/MatPaper.app"
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out"
 cp -R "$publish/." "$app/Contents/MacOS/"
-chmod +x "$app/Contents/MacOS/ThixPaper"
+chmod +x "$app/Contents/MacOS/MatPaper"
 
 # App icon from the rendered branding (tools/render-icons.js): the macOS variant keeps Apple's margin around the tile.
-iconset="$work/ThixPaper.iconset"
+iconset="$work/MatPaper.iconset"
 mkdir -p "$iconset"
 for size in 16 32 128 256 512; do
-  cp "$root/branding/png/thixpaper-mac-${size}.png" "$iconset/icon_${size}x${size}.png"
+  cp "$root/branding/png/matpaper-mac-${size}.png" "$iconset/icon_${size}x${size}.png"
   double=$((size * 2))
-  cp "$root/branding/png/thixpaper-mac-${double}.png" "$iconset/icon_${size}x${size}@2x.png"
+  cp "$root/branding/png/matpaper-mac-${double}.png" "$iconset/icon_${size}x${size}@2x.png"
 done
-iconutil -c icns "$iconset" -o "$app/Contents/Resources/ThixPaper.icns"
+iconutil -c icns "$iconset" -o "$app/Contents/Resources/MatPaper.icns"
 
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -46,15 +46,17 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleIdentifier</key>
-  <string>info.schmoldt.thixpaper</string>
+  <string>info.schmoldt.matpaper.desktop</string>
   <key>CFBundleName</key>
-  <string>ThixPaper</string>
+  <string>MatPaper</string>
   <key>CFBundleDisplayName</key>
-  <string>ThixPaper</string>
+  <string>MatPaper</string>
+  <key>LSHasLocalizedDisplayName</key>
+  <true/>
   <key>CFBundleExecutable</key>
-  <string>ThixPaper</string>
+  <string>MatPaper</string>
   <key>CFBundleIconFile</key>
-  <string>ThixPaper</string>
+  <string>MatPaper</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -62,7 +64,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key>
   <string>${build}</string>
   <key>CFBundleGetInfoString</key>
-  <string>ThixPaper ${version}</string>
+  <string>MatPaper Desktop ${version}</string>
   <key>NSHumanReadableCopyright</key>
   <string>© Matthias Schmoldt</string>
   <key>LSMinimumSystemVersion</key>
@@ -74,25 +76,32 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleDevelopmentRegion</key>
   <string>de</string>
   <key>NSDesktopFolderUsageDescription</key>
-  <string>ThixPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner auf deinem Schreibtisch.</string>
+  <string>MatPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner auf deinem Schreibtisch.</string>
   <key>NSDocumentsFolderUsageDescription</key>
-  <string>ThixPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner in deinem Ordner Dokumente.</string>
+  <string>MatPaper liest und ordnet die Dokumente der Bibliotheken und überwachten Ordner in deinem Ordner Dokumente.</string>
   <key>NSDownloadsFolderUsageDescription</key>
-  <string>ThixPaper nimmt auf Wunsch Dokumente aus deinen Downloads auf.</string>
+  <string>MatPaper nimmt auf Wunsch Dokumente aus deinen Downloads auf.</string>
   <key>NSRemovableVolumesUsageDescription</key>
-  <string>ThixPaper öffnet Bibliotheken auf externen Laufwerken und nimmt Dokumente von ihnen auf.</string>
+  <string>MatPaper öffnet Bibliotheken auf externen Laufwerken und nimmt Dokumente von ihnen auf.</string>
   <key>NSNetworkVolumesUsageDescription</key>
-  <string>ThixPaper öffnet Bibliotheken auf Netzwerkfreigaben und der NAS (SMB).</string>
+  <string>MatPaper öffnet Bibliotheken auf Netzwerkfreigaben und der NAS (SMB).</string>
 </dict>
 </plist>
 PLIST
+
+# The bundle stays MatPaper.app (updates and the launcher find it there, Matthix.Apps docs/NAMING.md §5); Finder, Dock and Launchpad show
+# the name of the product through the localized display name.
+for lang in de en Base; do
+  mkdir -p "$app/Contents/Resources/$lang.lproj"
+  printf '"CFBundleDisplayName" = "MatPaper";\n"CFBundleName" = "MatPaper";\n' > "$app/Contents/Resources/$lang.lproj/InfoPlist.strings"
+done
 
 # Ad-hoc signature: Apple Silicon runs only signed code. A Developer ID signature + notarization can replace it later.
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
 # Update package (MacAppBundle unpacks it with ditto) and disk image for the first installation.
-ditto -c -k --keepParent "$app" "$out/ThixPaper-macOS-${arch}.zip"
+ditto -c -k --keepParent "$app" "$out/MatPaper-macOS-${arch}.zip"
 
 dmg_root="$work/dmg"
 mkdir -p "$dmg_root"
@@ -100,7 +109,7 @@ cp -R "$app" "$dmg_root/"
 ln -s /Applications "$dmg_root/Programme"
 # hdiutil fails now and then with "Resource busy" on the CI runners (Spotlight, a disk image of the run before): try again a few times
 for attempt in 1 2 3 4 5; do
-  if hdiutil create -volname "ThixPaper" -srcfolder "$dmg_root" -ov -format UDZO "$out/ThixPaper-macOS-${arch}.dmg" >/dev/null; then
+  if hdiutil create -volname "MatPaper" -srcfolder "$dmg_root" -ov -format UDZO "$out/MatPaper-macOS-${arch}.dmg" >/dev/null; then
     break
   fi
   if [ "$attempt" = 5 ]; then

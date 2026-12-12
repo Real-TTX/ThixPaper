@@ -8,14 +8,14 @@
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Company>Matthias Schmoldt</Company>
-    <Product>ThixPaper</Product>
+    <Product>MatPaper</Product>
     <Authors>Matthias Schmoldt</Authors>
     <Copyright>© Matthias Schmoldt</Copyright>
     <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <!--
-    The desktop projects (ThixPaper.Core, ThixPaper and the tests) use the Windows target framework when they are built on
+    The desktop projects (MatPaper.Core, MatPaper and the tests) use the Windows target framework when they are built on
     Windows: it brings the Windows APIs (shell, network connections). On macOS they are plain net10.0.
     The contract of MatCloud stays net10.0-compatible code.
   -->
@@ -32,21 +32,21 @@
     The build number is the GitHub run number and increases with every build; the update check compares it.
   -->
   <PropertyGroup>
-    <ThixPaperMajor>0</ThixPaperMajor>
-    <ThixPaperMinor>1</ThixPaperMinor>
+    <MatPaperMajor>0</MatPaperMajor>
+    <MatPaperMinor>1</MatPaperMinor>
 
     <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
     <Channel Condition="'$(Channel)' == ''">local</Channel>
     <BuildDate Condition="'$(BuildDate)' == ''">$([System.DateTime]::UtcNow.ToString('yyyyMMdd'))</BuildDate>
 
-    <Version>$(ThixPaperMajor).$(ThixPaperMinor).$(BuildNumber)</Version>
-    <AssemblyVersion>$(ThixPaperMajor).$(ThixPaperMinor).0.0</AssemblyVersion>
-    <FileVersion>$(ThixPaperMajor).$(ThixPaperMinor).$(BuildNumber).0</FileVersion>
+    <Version>$(MatPaperMajor).$(MatPaperMinor).$(BuildNumber)</Version>
+    <AssemblyVersion>$(MatPaperMajor).$(MatPaperMinor).0.0</AssemblyVersion>
+    <FileVersion>$(MatPaperMajor).$(MatPaperMinor).$(BuildNumber).0</FileVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Channel)' == 'release'">
-    <InformationalVersion>$(ThixPaperMajor).$(ThixPaperMinor).$(BuildNumber)-$(BuildDate)</InformationalVersion>
+    <InformationalVersion>$(MatPaperMajor).$(MatPaperMinor).$(BuildNumber)-$(BuildDate)</InformationalVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Channel)' == 'nightly'">
     <InformationalVersion>nightly-$(BuildNumber)-$(BuildDate)</InformationalVersion>
@@ -57,9 +57,9 @@
 
   <!-- The running program needs channel and build number (update check, about page). -->
   <ItemGroup>
-    <AssemblyMetadata Include="ThixPaperChannel" Value="$(Channel)" />
-    <AssemblyMetadata Include="ThixPaperBuildNumber" Value="$(BuildNumber)" />
-    <AssemblyMetadata Include="ThixPaperRepository" Value="Real-TTX/ThixPaper" />
+    <AssemblyMetadata Include="MatPaperChannel" Value="$(Channel)" />
+    <AssemblyMetadata Include="MatPaperBuildNumber" Value="$(BuildNumber)" />
+    <AssemblyMetadata Include="MatPaperRepository" Value="Real-TTX/MatPaperDesktop" />
   </ItemGroup>
 
 </Project>

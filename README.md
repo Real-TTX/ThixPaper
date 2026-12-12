@@ -1,18 +1,18 @@
-<p align="center"><img src="branding/png/thixpaper-full.png" alt="ThixPaper" width="380"></p>
+<p align="center"><img src="branding/png/matpaper-full.png" alt="MatPaper" width="380"></p>
 
-**ThixPaper** is a document management for **Windows and macOS** – the desktop sibling of [MatPaper](https://github.com/Real-TTX/MatPaper). It
+**MatPaper** is a document management for **Windows and macOS** – the desktop sibling of [MatPaper](https://github.com/Real-TTX/MatPaper). It
 works with documents on this computer, on a **NAS** that several computers open at the same time, or directly in **MatPaper**. There is no database
 on the share: the documents are plain files in readable folders (`Stadtwerke/2026/Rechnung/2026-03-14 Stromabrechnung.pdf`) and their metadata lies
-beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPaper library is a MatPaper storage location and the other way round.
+beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a MatPaper library is a MatPaper storage location and the other way round.
 
 ![Documents](docs/images/main-documents-light.png)
 
 ## What it does
 
-- **Libraries**: a folder, an SMB share of the NAS (with its own sign-in) or a MatPaper server – signed in **in the browser** like ThixPhoto in MatPhoto:
-  ThixPaper shows a code, MatPaper asks "Erlauben?", and the computer appears in MatPaper under Konto → Verbundene Apps. Every computer with the same
+- **Libraries**: a folder, an SMB share of the NAS (with its own sign-in) or a MatPaper server – signed in **in the browser** like MatPhoto in MatPhoto:
+  MatPaper shows a code, MatPaper asks "Erlauben?", and the computer appears in MatPaper under Konto → Verbundene Apps. Every computer with the same
   connection sees the same library – correspondents, types, tags, projects, saved searches, inbox and trash included.
-- **Sidebar** like ThixPhoto: Alle Dokumente, Eingang, Zuletzt hinzugefügt, Mit Betrag, then Korrespondenten, Dokumenttypen, Tags (with colours) and
+- **Sidebar** like MatPhoto: Alle Dokumente, Eingang, Zuletzt hinzugefügt, Mit Betrag, then Korrespondenten, Dokumenttypen, Tags (with colours) and
   Projekte with their names, and the saved searches.
 - **Inbox**: new documents (dropped on the window, chosen, from an import task watching a scanner's folder, or saved by a scanner into `Eingang/` on the NAS)
   are read – the text layer of a PDF, scans through the text recognition of Windows or macOS (else Tesseract) – and get **suggestions**: date, correspondent, type,
@@ -35,7 +35,7 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 - **Document view**: the pages (PDFium), the metadata in tabs (Allgemein, Rechnung, Text, Datei), previous / next.
 - **MatPaper**: its documents, text, files and thumbnails; title, date, correspondent, type, project, tags, amounts and the inbox are changed through its API
   (MatPaper files the document itself), documents are deleted there, new ones land in its inbox (with their title; new names are made). A MatPaper of
-  today makes ThixPaper a full client – each part switches on only when MatPaper says it can, an older one keeps the rest as it was:
+  today makes MatPaper a full client – each part switches on only when MatPaper says it can, an older one keeps the rest as it was:
   - the **lists of the browser**: the documents, the inbox (own and common) and the ignored ones, kept in step with what changed and what left a list;
   - **its inbox**: MatPaper's own values are the suggestion ("Von MatPaper vorgeschlagen"), its proposals of new correspondent names and the archive
     number on a label fill a field with one click, "Neu analysieren", "Texterkennung starten" for a found file, "Ignorieren" / "Wiederherstellen" (the
@@ -49,9 +49,9 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
     each document (read-only where MatPaper says so).
 - **ThixCloud** (MatCloud, app id `paper`): the libraries are the same on every computer (never passwords or API keys).
 - Setup, autostart (off by default), tray / menu bar, OTA updates (optionally fully automatic), policies for administrators.
-- **Anwendung ins Tray minimieren** (Einstellungen › Allgemein, also asked when installing, on by default): on – closing the window keeps ThixPaper
+- **Anwendung ins Tray minimieren** (Einstellungen › Allgemein, also asked when installing, on by default): on – closing the window keeps MatPaper
   running in the tray / menu bar (the library stays up to date, the tasks run); on the Mac it is in the Dock only while its window is open. Off – no
-  icon in the tray, closing ends ThixPaper, on the Mac an ordinary app in the Dock.
+  icon in the tray, closing ends MatPaper, on the Mac an ordinary app in the Dock.
 
 | | |
 |---|---|
@@ -64,17 +64,17 @@ beside each one in MatPaper's own format (`….pdf.matpaper.json`) – a ThixPap
 
 ## Download
 
-The [releases](https://github.com/Real-TTX/ThixPaper/releases) carry `ThixPaperSetup.exe` (Windows; the program is its own setup) and
-`ThixPaper-macOS-<arm64|x64>.dmg`. Versions: release `<major>.<minor>.<build>-<date>` from `main`, nightly `nightly-<build>-<date>` from `dev`,
+The [releases](https://github.com/Real-TTX/MatPaperDesktop/releases) carry `MatPaperSetup.exe` (Windows; the program is its own setup) and
+`MatPaper-macOS-<arm64|x64>.dmg`. Versions: release `<major>.<minor>.<build>-<date>` from `main`, nightly `nightly-<build>-<date>` from `dev`,
 local builds `local-<date>`.
 
 ## Build
 
 ```bash
-dotnet build ThixPaper.slnx
-dotnet test ThixPaper.slnx
-dotnet run --project src/ThixPaper
-dotnet run --project src/ThixPaper -- --snapshot docs/images   # every window, light and dark
+dotnet build MatPaper.slnx
+dotnet test MatPaper.slnx
+dotnet run --project src/MatPaper
+dotnet run --project src/MatPaper -- --snapshot docs/images   # every window, light and dark
 ```
 
 .NET 10, Avalonia 11.3 with MatDesktop, SQLite (FTS5), PdfPig, PDFium, SkiaSharp. The library format: [docs/FORMAT.md](docs/FORMAT.md).

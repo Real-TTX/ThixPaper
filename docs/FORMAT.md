@@ -1,7 +1,7 @@
-# The format of a ThixPaper library
+# The format of a MatPaper library
 
-A library is a folder – on this computer, a drive or a share of a NAS. Everything in it is readable without ThixPaper: the documents are plain
-files in folders with human readable names, their metadata lies beside each one as JSON, and ThixPaper's own data sits in one hidden folder.
+A library is a folder – on this computer, a drive or a share of a NAS. Everything in it is readable without MatPaper: the documents are plain
+files in folders with human readable names, their metadata lies beside each one as JSON, and MatPaper's own data sits in one hidden folder.
 **There is no database on the share**: every computer keeps its own index (SQLite with full-text search) in its app data and rebuilds it from the
 files at any time. Several computers can open the same library at the same time.
 
@@ -9,7 +9,7 @@ files at any time. Several computers can open the same library at the same time.
 Familienablage/
 ├── Eingang/                                         new documents wait here until someone takes them over (a scanner may save here)
 │   ├── Scan_20261205_0001.pdf
-│   └── Scan_20261205_0001.pdf.matpaper.json         (once ThixPaper read its text and made suggestions)
+│   └── Scan_20261205_0001.pdf.matpaper.json         (once MatPaper read its text and made suggestions)
 ├── Stadtwerke Lindenau/2026/Rechnung/
 │   ├── 2026-03-14 Stromabrechnung 2025.pdf          filed by the template of the library
 │   └── 2026-03-14 Stromabrechnung 2025.pdf.matpaper.json
@@ -25,8 +25,8 @@ Familienablage/
 
 ## The metadata file – MatPaper's format
 
-`<file>.matpaper.json` is **exactly the sidecar MatPaper writes** (its `DocumentSidecar`, version 1). A ThixPaper library is therefore a storage
-location MatPaper can read (with "write metadata files" on), and a MatPaper storage location is a library ThixPaper can open.
+`<file>.matpaper.json` is **exactly the sidecar MatPaper writes** (its `DocumentSidecar`, version 1). A MatPaper library is therefore a storage
+location MatPaper can read (with "write metadata files" on), and a MatPaper storage location is a library MatPaper can open.
 
 ```json
 {
@@ -45,15 +45,15 @@ location MatPaper can read (with "write metadata files" on), and a MatPaper stor
   "grossAmount": 1424.50,
   "currency": "EUR",
   "writtenUtc": "2026-12-05T13:32:00.000Z",
-  "generator": "ThixPaper 0.1.12-20261205"
+  "generator": "MatPaper 0.1.12-20261205"
 }
 ```
 
 - Correspondent, type, project and tags are **names**, never ids – the file means the same in any library and any MatPaper.
 - `reviewed: false` – the document waits in the inbox. Taking it over sets `true` and files it by the template.
 - `contentHash` is the SHA-256 of the file (lowercase hex), MatPaper's duplicate check.
-- Properties ThixPaper does not know (a newer MatPaper's `sellerIban`, `buyerReference` …) are **kept** when ThixPaper writes the file.
-- A file is written atomically (a temporary file, then a move). A file without metadata (found by a scan) is shown in the inbox; ThixPaper
+- Properties MatPaper does not know (a newer MatPaper's `sellerIban`, `buyerReference` …) are **kept** when MatPaper writes the file.
+- A file is written atomically (a temporary file, then a move). A file without metadata (found by a scan) is shown in the inbox; MatPaper
   writes no metadata beside it until someone changes something.
 
 ## The template

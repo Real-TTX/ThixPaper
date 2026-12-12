@@ -1,4 +1,4 @@
-# ThixPaper – Logo
+# MatPaper – Logo
 
 Ein **abgelegtes Blatt** mit Eselsohr vor einem zweiten Blatt (die Ablage, die Bibliothek), mit Textzeilen und einem Siegel (übernommen),
 auf einer Kachel im Verlauf von frischem Blattgrün zum Grün des Akzents **#268538** – der Farbe, die auch MatPaper trägt.
@@ -13,7 +13,7 @@ Wortmarke: „Thix“ in der Textfarbe, „Paper“ im Akzent.
 | `logo-cloud.svg` | Eintrag in ThixCloud / ThixLauncher | Kachel ohne Rand (maskierbar) mit Wolke |
 
 Erzeugt von `tools/logo.js`; `tools/render-icons.js` rendert alle Größen mit resvg (ohne Browser) nach `png/` (macOS-Varianten mit
-Apples Rand) und die Programmsymbole nach `src/ThixPaper/Assets` (`thixpaper.ico`, `logo-256.png`, `logo-64.png`, `tray-windows.ico`,
+Apples Rand) und die Programmsymbole nach `src/MatPaper/Assets` (`matpaper.ico`, `logo-256.png`, `logo-64.png`, `tray-windows.ico`,
 `tray-macos.png`).
 
 ```powershell

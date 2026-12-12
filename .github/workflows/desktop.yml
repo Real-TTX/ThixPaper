@@ -1,20 +1,20 @@
 name: desktop
 
-# Builds, tests and packages the ThixPaper desktop app for Windows and macOS on every branch, versioned by branch:
+# Builds, tests and packages the MatPaper desktop app for Windows and macOS on every branch, versioned by branch:
 #   main  -> release : <major>.<minor>.<run number>-<date>   e.g. 0.1.42-20261115
 #   dev   -> nightly : nightly-<run number>-<date>          e.g. nightly-43-20261115
 #   other -> local   : local-<date>                          (feature branches, pull requests: built and tested, never published)
 # The run number grows with every build of this workflow and is the build number the update check compares.
 #
 # Packages:
-#   Windows : ThixPaperSetup.exe (the program is its own setup: install, update, uninstall)
-#   macOS   : ThixPaper-macOS-<arm64|x64>.dmg (first installation) and .zip (update of installed versions)
-#   every build      : workflow artifact "ThixPaper-<version>" (all packages + update manifest)
+#   Windows : MatPaperSetup.exe (the program is its own setup: install, update, uninstall)
+#   macOS   : MatPaper-macOS-<arm64|x64>.dmg (first installation) and .zip (update of installed versions)
+#   every build      : workflow artifact "MatPaper-<version>" (all packages + update manifest)
 #   main (push or manual run) : rolling release "release-channel" (OTA feed of release builds) + versioned release "v<version>"
 #   dev  (push or manual run) : rolling pre-release "nightly-channel" (OTA feed of nightly builds)
-# The update manifest thixpaper-update.json (UpdateService, ThixLauncher: catalog entry "thixpaper") names ThixPaperSetup.exe for
-# win-x64 and ThixPaper-macOS-<arch>.zip for osx-<arch>, plus the install options ("installer", src/ThixPaper.Core/installer.json).
-# The cloud is ThixCloud (MatCloud, its own repository); src/ThixPaper.Core/MatCloud is the copy of its contract.
+# The update manifest matpaper-update.json (UpdateService, ThixLauncher: catalog entry "matpaper") names MatPaperSetup.exe for
+# win-x64 and MatPaper-macOS-<arch>.zip for osx-<arch>, plus the install options ("installer", src/MatPaper.Core/installer.json).
+# The cloud is ThixCloud (MatCloud, its own repository); src/MatPaper.Core/MatCloud is the copy of its contract.
 
 on:
   push:
@@ -24,7 +24,7 @@ on:
       - 'tests/**'
       - 'branding/**'
       - 'scripts/**'
-      - 'ThixPaper.slnx'
+      - 'MatPaper.slnx'
       - 'Directory.Build.props'
       - 'global.json'
       - '.github/workflows/desktop.yml'
@@ -35,7 +35,7 @@ on:
       - 'tests/**'
       - 'branding/**'
       - 'scripts/**'
-      - 'ThixPaper.slnx'
+      - 'MatPaper.slnx'
       - 'Directory.Build.props'
       - 'global.json'
       - '.github/workflows/desktop.yml'
@@ -79,8 +79,8 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then channel=local; fi
           date=$(date -u +%Y%m%d)
           build=${GITHUB_RUN_NUMBER}
-          major=$(sed -n 's:.*<ThixPaperMajor>\(.*\)</ThixPaperMajor>.*:\1:p' Directory.Build.props)
-          minor=$(sed -n 's:.*<ThixPaperMinor>\(.*\)</ThixPaperMinor>.*:\1:p' Directory.Build.props)
+          major=$(sed -n 's:.*<MatPaperMajor>\(.*\)</MatPaperMajor>.*:\1:p' Directory.Build.props)
+          minor=$(sed -n 's:.*<MatPaperMinor>\(.*\)</MatPaperMinor>.*:\1:p' Directory.Build.props)
           case "$channel" in
             release) version="${major}.${minor}.${build}-${date}" ;;
             nightly) version="nightly-${build}-${date}" ;;
@@ -93,7 +93,7 @@ jobs:
             echo "version=$version"
             echo "props=-p:Channel=$channel -p:BuildNumber=$build -p:BuildDate=$date"
           } >> "$GITHUB_OUTPUT"
-          printf '### ThixPaper (Desktop)\n\n- version: `%s`\n- channel: `%s`\n' "$version" "$channel" >> "$GITHUB_STEP_SUMMARY"
+          printf '### MatPaper (Desktop)\n\n- version: `%s`\n- channel: `%s`\n' "$version" "$channel" >> "$GITHUB_STEP_SUMMARY"
 
   windows:
     needs: version
@@ -106,19 +106,19 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore ThixPaper.slnx
+        run: dotnet restore MatPaper.slnx
 
       - name: Build
-        run: dotnet build ThixPaper.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
+        run: dotnet build MatPaper.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
 
-      # Every test project of the solution (ThixPaper.Tests: library format, libraries of two computers, import, catalog, trash,
-      # MatPaper, cloud, setup; ThixPaper.UiTests: the UI rendered headless). A hanging test is dumped and stopped, never waited for hours.
+      # Every test project of the solution (MatPaper.Tests: library format, libraries of two computers, import, catalog, trash,
+      # MatPaper, cloud, setup; MatPaper.UiTests: the UI rendered headless). A hanging test is dumped and stopped, never waited for hours.
       - name: Test
         timeout-minutes: 25
-        run: dotnet test ThixPaper.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 10m --blame-hang-dump-type mini
+        run: dotnet test MatPaper.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 10m --blame-hang-dump-type mini
 
       - name: Publish (win-x64, self-contained single file)
-        run: dotnet publish src/ThixPaper/ThixPaper.csproj -c Release -r win-x64 -o publish ${{ needs.version.outputs.props }}
+        run: dotnet publish src/MatPaper/MatPaper.csproj -c Release -r win-x64 -o publish ${{ needs.version.outputs.props }}
 
       # The published program is trimmed: it checks itself (SelfTest.cs) – JSON, SQLite with FTS5, the metadata files, PdfPig, PDFium and
       # Skia (text, pages, thumbnails), the token store, shortcuts (COM) and every window – before anybody downloads it.
@@ -126,17 +126,17 @@ jobs:
         shell: pwsh
         timeout-minutes: 8
         run: |
-          $process = Start-Process -FilePath publish\ThixPaper.exe -ArgumentList '--self-test', "$PWD\self-test.txt" -Wait -PassThru
+          $process = Start-Process -FilePath publish\MatPaper.exe -ArgumentList '--self-test', "$PWD\self-test.txt" -Wait -PassThru
           if (Test-Path self-test.txt) { Get-Content self-test.txt } else { Write-Host 'no report written' }
           if ($process.ExitCode -ne 0) { throw "self test failed (exit code $($process.ExitCode))" }
 
-      # ThixPaper.exe is its own setup (InstallService): started from the download it installs itself per user, "--update" is the
+      # MatPaper.exe is its own setup (InstallService): started from the download it installs itself per user, "--update" is the
       # silent update, "--uninstall" the uninstaller. No installer tool needed.
       - name: Package setup
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          Copy-Item publish\ThixPaper.exe artifacts\ThixPaperSetup.exe
+          Copy-Item publish\MatPaper.exe artifacts\MatPaperSetup.exe
           Get-ChildItem artifacts | Select-Object Name, Length
 
       - uses: actions/upload-artifact@v4
@@ -158,24 +158,24 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore ThixPaper.slnx
+        run: dotnet restore MatPaper.slnx
 
       - name: Build
-        run: dotnet build ThixPaper.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
+        run: dotnet build MatPaper.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
 
       # The same tests as on Windows, here with the macOS defaults (Keychain, LaunchAgent, Finder).
       - name: Test
         timeout-minutes: 25
-        run: dotnet test ThixPaper.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 10m --blame-hang-dump-type mini
+        run: dotnet test MatPaper.slnx -c Release --no-build --logger GitHubActions --blame-hang-timeout 10m --blame-hang-dump-type mini
 
-      # Per architecture: the app, ThixPaper.app with dmg and zip (scripts/package-macos.sh).
+      # Per architecture: the app, MatPaper.app with dmg and zip (scripts/package-macos.sh).
       - name: Publish and package (arm64 and x64)
         shell: bash
         run: |
           set -euo pipefail
           chmod +x scripts/package-macos.sh
           for rid in osx-arm64 osx-x64; do
-            dotnet publish src/ThixPaper/ThixPaper.csproj -c Release -r "$rid" -o "publish/$rid" ${{ needs.version.outputs.props }}
+            dotnet publish src/MatPaper/MatPaper.csproj -c Release -r "$rid" -o "publish/$rid" ${{ needs.version.outputs.props }}
             scripts/package-macos.sh "publish/$rid" "$rid" "${{ needs.version.outputs.version }}" "${{ needs.version.outputs.build }}" artifacts
           done
 
@@ -193,7 +193,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: source
-          sparse-checkout: src/ThixPaper.Core/installer.json
+          sparse-checkout: src/MatPaper.Core/installer.json
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v4
@@ -214,28 +214,28 @@ jobs:
           set -euo pipefail
           cd artifacts
           sha() { sha256sum "$1" | cut -d' ' -f1; }
-          cat > thixpaper-update.json <<JSON
+          cat > matpaper-update.json <<JSON
           {
             "version": "${{ needs.version.outputs.version }}",
             "channel": "${{ needs.version.outputs.channel }}",
             "buildNumber": ${{ needs.version.outputs.build }},
-            "setup": "ThixPaperSetup.exe",
-            "sha256": "$(sha ThixPaperSetup.exe)",
+            "setup": "MatPaperSetup.exe",
+            "sha256": "$(sha MatPaperSetup.exe)",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "installer": $(cat ../source/src/ThixPaper.Core/installer.json),
+            "installer": $(cat ../source/src/MatPaper.Core/installer.json),
             "packages": {
-              "win-x64": { "file": "ThixPaperSetup.exe", "sha256": "$(sha ThixPaperSetup.exe)" },
-              "osx-arm64": { "file": "ThixPaper-macOS-arm64.zip", "sha256": "$(sha ThixPaper-macOS-arm64.zip)" },
-              "osx-x64": { "file": "ThixPaper-macOS-x64.zip", "sha256": "$(sha ThixPaper-macOS-x64.zip)" }
+              "win-x64": { "file": "MatPaperSetup.exe", "sha256": "$(sha MatPaperSetup.exe)" },
+              "osx-arm64": { "file": "MatPaper-macOS-arm64.zip", "sha256": "$(sha MatPaper-macOS-arm64.zip)" },
+              "osx-x64": { "file": "MatPaper-macOS-x64.zip", "sha256": "$(sha MatPaper-macOS-x64.zip)" }
             }
           }
           JSON
-          python3 -m json.tool thixpaper-update.json
+          python3 -m json.tool matpaper-update.json
           ls -l
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ThixPaper-${{ needs.version.outputs.version }}
+          name: MatPaper-${{ needs.version.outputs.version }}
           path: artifacts/
           retention-days: 30
 
@@ -252,13 +252,13 @@ jobs:
           channel="${{ needs.version.outputs.channel }}"
           version="${{ needs.version.outputs.version }}"
           tag="${channel}-channel"
-          if [ "$channel" = "release" ]; then prerelease=""; title="ThixPaper (Release-Kanal)"; else prerelease="--prerelease"; title="ThixPaper (Nightly-Kanal)"; fi
+          if [ "$channel" = "release" ]; then prerelease=""; title="MatPaper (Release-Kanal)"; else prerelease="--prerelease"; title="MatPaper (Nightly-Kanal)"; fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" $prerelease \
-              --notes "Neuester Build des Kanals ${channel}. Windows: ThixPaperSetup.exe installiert oder aktualisiert ThixPaper. macOS: ThixPaper-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und ThixPaper in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
+              --notes "Neuester Build des Kanals ${channel}. Windows: MatPaperSetup.exe installiert oder aktualisiert MatPaper. macOS: MatPaper-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und MatPaper in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
           fi
-          gh release upload "$tag" artifacts/ThixPaperSetup.exe artifacts/ThixPaper-macOS-*.zip artifacts/ThixPaper-macOS-*.dmg --clobber
-          gh release upload "$tag" artifacts/thixpaper-update.json --clobber
+          gh release upload "$tag" artifacts/MatPaperSetup.exe artifacts/MatPaper-macOS-*.zip artifacts/MatPaper-macOS-*.dmg --clobber
+          gh release upload "$tag" artifacts/matpaper-update.json --clobber
           gh release edit "$tag" --title "$title – $version"
           echo "Published $version to $tag"
 
@@ -272,9 +272,9 @@ jobs:
           set -euo pipefail
           version="${{ needs.version.outputs.version }}"
           cd artifacts
-          cp ThixPaperSetup.exe "ThixPaperSetup-${version}.exe"
+          cp MatPaperSetup.exe "MatPaperSetup-${version}.exe"
           for arch in arm64 x64; do
-            cp "ThixPaper-macOS-${arch}.dmg" "ThixPaper-${version}-macOS-${arch}.dmg"
+            cp "MatPaper-macOS-${arch}.dmg" "MatPaper-${version}-macOS-${arch}.dmg"
           done
-          gh release create "v${version}" --target "$GITHUB_SHA" --title "ThixPaper ${version}" --generate-notes \
-            "ThixPaperSetup-${version}.exe" "ThixPaper-${version}-macOS-arm64.dmg" "ThixPaper-${version}-macOS-x64.dmg"
+          gh release create "v${version}" --target "$GITHUB_SHA" --title "MatPaper ${version}" --generate-notes \
+            "MatPaperSetup-${version}.exe" "MatPaper-${version}-macOS-arm64.dmg" "MatPaper-${version}-macOS-x64.dmg"
